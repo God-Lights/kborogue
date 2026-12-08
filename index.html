@@ -179,7 +179,7 @@ const FX = {
  "키움_3":{ignoreField:1},
  "키움_4":{usable:u=>u.f.rarity==="common"},
  "키움_5":{team:{mnt:1}},
- "키움_6":{crit:.2},
+ "키움_6":{crit:.3, foe:{def:-1}},
  "키움_7":{foe:{atk:-1}},
  "키움_8":{conf:.25},
  "키움_9":{self:{mnt:2,def:1}},
@@ -418,7 +418,7 @@ function fighterCard(f, extra="", cls=""){
     <div class="row" style="flex-wrap:nowrap">${playerImg(f)}<div style="min-width:0"><b>${esc(f.name)}</b>${f.number!=null?` <span class="dim">#${esc(f.number)}</span>`:""}<br>${badge(f.type)} <span class="dim">${esc(f.pos||"?")}</span><br><span class="rar-${f.rarity}" style="font-size:12px;font-weight:700">${RARITY[f.rarity].name}</span></div></div>
     ${statsHtml(f)}
     ${f.desc?`<div class="dim" style="font-size:12px">${esc(f.desc)}</div>`:""}
-    <div class="dim" style="font-size:12px">${f.skills.filter(s=>s.id!=="basic").map(s=>esc(s.name)).join(" · ")||"기본기만 보유"}</div></div>`;
+    <div class="dim" style="font-size:12px">${f.skills.filter(s=>s.id!=="basic").map(s=>(s.signature?"⭐":"")+esc(s.name)).join(" · ")||"기본기만 보유"}</div></div>`;
 }
 function hpBar(u){ const p=u.hp/u.max*100; return `<div class="bar"><i class="${p<25?"low":p<55?"mid":""}" style="width:${p}%"></i></div>`; }
 
@@ -515,7 +515,7 @@ function rBattle(){
   else controls=`<div class="skills">${me.sk.map((s,i)=>{
       const ok=B.usable(me,s)&&canAct, mult=s.power>0&&s.team?typeMult(s.team,en.f.type):1;
       const hint = s.power>0 ? (mult>1?`<span class="up">◎ 효과 굉장</span>`:mult<1?`<span class="dn">▽ 별로</span>`:"") : "";
-      return `<button class="sk" style="border-left-color:${COLOR[s.team]||"#888"}" ${ok?"":"disabled"} onclick="doSkill(${i})"><b>${esc(s.name)}</b>${skillLine(s)}<small>${esc(s.effect)}</small><small>${s.cur===null?"PP ∞":`PP ${s.cur}/${s.pp}`} ${hint}</small></button>`;
+      return `<button class="sk" style="border-left-color:${COLOR[s.team]||"#888"};${s.signature?"border-color:var(--acc);background:#3a3314":""}" ${ok?"":"disabled"} onclick="doSkill(${i})"><b>${s.signature?"⭐ ":""}${esc(s.name)}</b>${skillLine(s)}<small>${esc(s.effect)}</small><small>${s.cur===null?"PP ∞":`PP ${s.cur}/${s.pp}`} ${hint}</small></button>`;
     }).join("")}</div>
     <div class="row" style="margin-top:8px"><span class="dim">📜 계약 제안 (소지금 ${G.run.gold}억):</span>${Object.entries(GRADES).map(([k,g])=>`<button ${canAct&&G.run.papers[k]>0&&B.s[0].length<MAX_ROSTER?"":"disabled"} onclick="openContract('${k}')">${g.icon} ${g.name.replace(" 계약서","")} ×${G.run.papers[k]}</button>`).join("")}${B.s[0].length>=MAX_ROSTER?`<span class="dim">로스터 가득 참 — 맵에서 방출 가능</span>`:""}</div>
     ${bench.length?`<div class="row" style="margin-top:8px"><span class="dim">교체:</span>${bench.map(({u,i})=>`<button ${canAct?"":"disabled"} onclick="doSwitch(${i})">${esc(u.f.name)} (${u.hp}/${u.max})</button>`).join("")}</div>`:""}`;
@@ -593,7 +593,7 @@ function rTarget(){
   const R=G.reward, o=R.o;
   if (o.kind==="skill" && R.picked!=null){
     const u=G.run.units[R.picked];
-    return `<h2>${esc(u.f.name)} — 교체할 스킬 선택</h2><div class="grid">${u.sk.map((s,i)=>({s,i})).filter(x=>x.s.id!=="basic").map(({s,i})=>`<div class="card" style="cursor:pointer" onclick="replaceSkill(${i})"><b>${esc(s.name)}</b>${skillLine(s)}<small class="dim">${esc(s.effect)}</small></div>`).join("")}</div>
+    return `<h2>${esc(u.f.name)} — 교체할 스킬 선택</h2><div class="grid">${u.sk.map((s,i)=>({s,i})).filter(x=>x.s.id!=="basic"&&!x.s.signature).map(({s,i})=>`<div class="card" style="cursor:pointer" onclick="replaceSkill(${i})"><b>${esc(s.name)}</b>${skillLine(s)}<small class="dim">${esc(s.effect)}</small></div>`).join("")}</div>
     <div class="row" style="margin-top:8px"><button onclick="nextStage()">포기</button></div>`;
   }
   return `<h2>${o.kind==="skill"?`「${esc(o.sk.name)}」를 배울 선수`:"훈련시킬 선수"}</h2><div class="grid">${G.run.units.map((u,i)=>{
