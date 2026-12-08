@@ -59,7 +59,6 @@ select{font:inherit;background:var(--panel2);color:var(--txt);border:1px solid v
 const DATA = window.KBO_DATA;
 const TEAMS = DATA.teams, CHART = DATA.chart, SKILLS = DATA.skills;
 const SK_BY_ID = Object.fromEntries(SKILLS.map(s => [s.id, s]));
-const API = "https://bstats.officialgl.com";
 const COLOR = {두산:"#1a1748",LG:"#c30452",SSG:"#ce0e2d",KIA:"#ea0029",삼성:"#074ca1",롯데:"#041e42",한화:"#f37321",NC:"#315288",KT:"#b0b3b8",키움:"#820024","무속성":"#556"};
 const MAIN_PARK = {두산:"잠실",LG:"잠실",SSG:"인천 SSG랜더스필드",KIA:"광주 챔피언스필드",삼성:"대구 라이온즈파크",롯데:"사직",한화:"대전 볼파크",NC:"창원 NC파크",KT:"수원 KT위즈파크",키움:"고척 스카이돔"};
 const SECOND_PARK = {롯데:"울산 문수",한화:"청주",삼성:"포항",KIA:"군산"};
@@ -100,65 +99,18 @@ const stageMult = n => n >= 0 ? (2+n)/2 : 2/(2-n);
 const badge = t => `<span class="badge" style="background:${COLOR[t]||COLOR["무속성"]}">${esc(t||"무속성")}</span>`;
 const typeMult = (atkType, defType) => (atkType && defType && CHART[atkType]) ? CHART[atkType][defType] ?? 1 : 1;
 
-/* ======================= API ======================= */
-async function api(path){
-  const key = "kbo:" + path;
-  try { const c = JSON.parse(sessionStorage.getItem(key) || "null"); if (c && Date.now()-c.t < 3600e3) return c.d; } catch(e){}
-  const r = await fetch(API + path);
-  if (!r.ok) throw new Error("API " + r.status);
-  const d = await r.json();
-  try { sessionStorage.setItem(key, JSON.stringify({t:Date.now(), d})); } catch(e){}
-  return d;
-}
-const FIELDS = "playerId,name,team,position,number,photo,active,bats_throws,height,weight,season";
-async function fetchAll(active){
-  const out = []; let offset = 0;
-  for (;;) {
-    const d = await api(`/api/players?active=${active}&fields=${FIELDS}&limit=1000&offset=${offset}`);
-    const list = Array.isArray(d.players) ? d.players : [];
-    out.push(...list);
-    offset += 1000;
-    if (!list.length || offset >= (d.total ?? 0)) break;
-  }
-  return out;
-}
-function demoPlayers(){
-  const out = [], P = ["투수","투수","투수","포수","내야수","내야수","외야수","외야수"];
-  TEAMS.forEach(t => P.forEach((pos,i) => {
-    const h = hash(t+i);
-    const season = pos==="투수" ? {ERA:(2.5+(h%30)/10).toFixed(2)} : {OPS:(0.62+(h%25)/100).toFixed(3)};
-    out.push({playerId:`demo-${t}-${i}`, name:`${t} 데모${i+1}`, team:t, position:pos, active:true, season});
-  }));
-  out.push({playerId:"demo-L1",name:"해외파 데모",team:"MLB",position:"외야수",active:true,season:{OPS:"0.900"}});
-  out.push({playerId:"demo-M1",name:"레전드 데모",team:"삼성",position:"투수",active:false,season:{}});
-  return out;
-}
-
 /* ======================= 선수 → 파이터 ======================= */
 const posGroup = pos => !pos ? "지명타자" : pos.includes("투") ? "선발" : pos.includes("포") ? "포수" : pos.includes("내") ? "내야" : pos.includes("외") ? "외야" : "지명타자";
 const canUse = (sk, f) => sk.position==="전체" || sk.position===f.pg || (sk.position==="지명타자" && f.pg!=="선발");
 
-function rarityOf(p, type, base){
-  // 전설(해외진출)·신화(은퇴 레전드)는 아직 미도입 — 별도 데이터가 준비되면 toFighter(p, "legend"|"mythic")로 지정
-  return base >= 80 ? "star" : "common";
-}
-function toFighter(p, forceRarity){
-  const s = p.season || {};
-  const pg = posGroup(p.position), h = hash(p.playerId ?? p.name);
-  const type = teamOf(p.team);
-  let atk;
-  if (pg === "선발") { const e = num(s.ERA); atk = e==null ? 60+(h%15) : 60 + (4.5-e)*14; }
-  else { const o = num(s.OPS); atk = o==null ? 58+(h%16) : 60 + (o-0.72)*140; }
-  atk = clamp(atk, 35, 110);
-  let def = 50 + (h>>3)%22 + (pg==="포수"?12:pg==="내야"?6:0);
-  let spd = 45 + (h>>5)%30 + (pg==="외야"?8:0) - (pg==="선발"||pg==="포수"?8:0) + (num(s.SB)||0)*0.6;
-  let mnt = 45 + (h>>7)%28 + (num(s.SV)||0)*0.5 + (num(s.W)||0)*0.8;
-  let hp = 95 + (h>>9)%25 + (pg==="선발"?18:0);
-  const rar = forceRarity || rarityOf(p, type, atk), m = RARITY[rar].mult;
-  const f = {id:String(p.playerId ?? p.name), name:p.name||"무명", team:p.team||"무소속", type, pos:p.position||"", pg,
+function toFighter(p){
+  const pg = posGroup(p.pos), type = teamOf(p.team), rar = RARITY[p.rarity] ? p.rarity : "common";
+  const f = {id:String(p.id), name:p.name||"무명", team:p.team||"무소속", type, pos:p.pos||"", pg,
     photo:p.photo||"", number:p.number, rarity:rar,
-    atk:Math.round(atk*m), def:Math.round(def*m), spd:Math.round(clamp(spd,30,110)*m), mnt:Math.round(clamp(mnt,30,110)*m), hp:Math.round(hp*m*1.45)};
-  f.skills = starterSkills(f);
+    atk:p.atk??60, def:p.def??60, spd:p.spd??60, mnt:p.mnt??60, hp:p.hp??150};
+  f.skills = Array.isArray(p.skills) && p.skills.length
+    ? [BASIC(f), ...p.skills.map(id=>SK_BY_ID[id]).filter(Boolean).map(s=>({...s,cur:s.pp}))]
+    : starterSkills(f);
   return f;
 }
 const BASIC = f => ({id:"basic", name: f.pg==="선발" ? "기본 투구" : "기본 타격", team:"", category: f.pg==="선발"?"투구":"타격", power:42, pp:null, effect:"무속성 기본기", position:"전체"});
@@ -436,23 +388,11 @@ const STAGES = [
   {name:"홈 구장", tag:"결전", scale:1.1, size:3},
 ];
 
-async function loadPool(){
-  G.loading=true; G.err=""; render();
-  try {
-    const act = await fetchAll(1);
-    G.pool = act.filter(p => p && p.name && (p.playerId!=null));
-    if (G.pool.length < 12) throw new Error("선수 데이터 부족");
-    G.demo=false;
-  } catch(e){
-    G.pool = demoPlayers(); G.demo=true; G.err = String(e.message||e);
-  }
-  G.fighters = new Map();
-  G.loading=false;
-}
-const fighterOf = p => { const id=String(p.playerId); if(!G.fighters.has(id)) G.fighters.set(id,toFighter(p)); return G.fighters.get(id); };
+function loadPool(){ G.pool = DATA.players || []; G.fighters = new Map(); }
+const fighterOf = p => { const id=String(p.id); if(!G.fighters.has(id)) G.fighters.set(id,toFighter(p)); return G.fighters.get(id); };
 function rollRarity(){ const t=Object.values(RARITY).reduce((s,r)=>s+r.w,0); let x=Math.random()*t; for (const k in RARITY){ x-=RARITY[k].w; if (x<=0) return k; } return "common"; }
 function candidates(n, teamFilter, exclude=new Set()){
-  const all = G.pool.filter(p => !exclude.has(String(p.playerId)) && (!teamFilter || teamOf(p.team)===teamFilter));
+  const all = G.pool.filter(p => !exclude.has(String(p.id)) && (!teamFilter || teamOf(p.team)===teamFilter));
   const byR = {common:[],star:[],legend:[],mythic:[]};
   all.forEach(p => byR[fighterOf(p).rarity].push(p));
   const out=[];
@@ -483,12 +423,12 @@ function render(){
 function rTitle(){
   return `<div class="title"><h1>⚾ 크보로그</h1><p class="dim">KBO 선수들로 떠나는 구장 순례 로그라이크<br>팀 = 타입 · 구장 = 바이옴 · 선수 = 몬스터</p>
   <p>${G.best?`최고 기록: ${G.best}구장 클리어`:""}</p>
-  <button class="primary" style="font-size:18px;padding:12px 28px" onclick="startRun()" ${G.loading?"disabled":""}>${G.loading?"선수 불러오는 중…":"런 시작"}</button>
-  <p class="dim" style="margin-top:24px">데이터: bstats.officialgl.com</p></div>
+  <button class="primary" style="font-size:18px;padding:12px 28px" onclick="startRun()" >런 시작</button>
+  <p class="dim" style="margin-top:24px">선수 데이터: data/players.json</p></div>
   <div class="panel"><b>상성표</b><div style="overflow:auto"><table style="border-collapse:collapse;font-size:12px;margin-top:6px"><tr><td></td>${TEAMS.map(t=>`<td style="padding:2px 4px;text-align:center">${esc(t)}</td>`).join("")}</tr>${TEAMS.map(a=>`<tr><td style="padding:2px 4px"><b>${esc(a)}</b></td>${TEAMS.map(d=>{const v=CHART[a][d];return `<td style="text-align:center;color:${v>1?"var(--good)":v<1?"var(--bad)":"var(--dim)"}">${v>1?"◎":v<1?"▽":"·"}</td>`}).join("")}</tr>`).join("")}</table></div><div class="dim">행=공격, 열=방어. ◎ 효과 굉장 / ▽ 별로</div></div>`;
 }
 async function startRun(){
-  if (!G.pool.length) await loadPool();
+  if (!G.pool.length) loadPool();
   G.team=[]; G.draft={round:0, rerolls:DRAFT.rerolls, exclude:new Set()};
   G.draft.cands = candidates(DRAFT.choices, "", G.draft.exclude);
   G.screen="draft"; render();
@@ -496,7 +436,6 @@ async function startRun(){
 function rDraft(){
   const d=G.draft;
   return `<h2>선수 영입 (${d.round+1}/${DRAFT.rounds})</h2>
-  ${G.demo?`<div class="panel" style="border-color:var(--bad)">⚠ API 연결 실패 — 데모 선수로 진행 중 <span class="dim">(${esc(G.err)})</span></div>`:""}
   <div class="row" style="margin:8px 0"><span class="dim">${DRAFT.choices}명 중 1명을 반드시 선택</span>
   <button onclick="draftReroll()" ${d.rerolls?"":"disabled"}>🔄 새로고침 (${d.rerolls})</button></div>
   <div class="row dim" style="margin-bottom:8px">내 팀: ${G.team.map(f=>esc(f.name)).join(", ")||"-"}</div>
@@ -505,7 +444,7 @@ function rDraft(){
 function draftReroll(){ const d=G.draft; if(!d.rerolls) return; d.rerolls--; d.cands=candidates(DRAFT.choices,"",d.exclude); render(); }
 function draftPick(i){
   const d=G.draft, p=d.cands[i], f=structuredClone(fighterOf(p));
-  d.exclude.add(String(p.playerId));
+  d.exclude.add(String(p.id));
   G.team.push(f); d.round++;
   if (d.round>=DRAFT.rounds){ G.run={stage:0, gold:100, papers:{normal:2,pro:0,master:0}, units:G.team.map(f=>mkUnit(f))}; G.screen="map"; }
   else { d.rerolls=DRAFT.rerolls; d.cands=candidates(DRAFT.choices,"",d.exclude); }
@@ -541,11 +480,11 @@ function releaseUnit(i){
 function buyPaper(k){ const r=G.run,g=GRADES[k]; if(r.gold<g.price) return; r.gold-=g.price; r.papers[k]++; render(); }
 function makeEnemy(park, stageIdx){
   const st=STAGES[stageIdx];
-  let pool = G.pool.filter(p => p.active!==false && teamOf(p.team)===park.team);
+  let pool = G.pool.filter(p => teamOf(p.team)===park.team);
   let fs = pool.map(fighterOf);
   if (stageIdx===2) fs.sort((a,b)=>(b.atk+b.def)-(a.atk+a.def)), fs=fs.slice(0,Math.max(6,3));
   fs = shuffle(fs).slice(0,3);
-  if (fs.length<3) fs = fs.concat(shuffle(G.pool.filter(p=>p.active!==false).map(fighterOf)).slice(0,3-fs.length));
+  if (fs.length<3) fs = fs.concat(shuffle(G.pool.map(fighterOf)).slice(0,3-fs.length));
   return fs.map(f=>mkUnit(structuredClone(f), st.scale));
 }
 function startBattle(){
@@ -668,7 +607,7 @@ function rEnd(){
 }
 
 render();
-loadPool().then(render);
+loadPool(); render();
 </script>
 </body>
 </html>
