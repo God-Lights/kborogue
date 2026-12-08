@@ -73,13 +73,13 @@ const RARITY = { // 희귀도 규칙 — 여기만 고치면 됨
 };
 
 const GRADES = { // 계약서 등급: 합의액 배율, 파기 확률, 가격
-  normal:{name:"일반 계약서",price:80,disc:1,breach:.20,icon:"📄"},
-  pro:{name:"프로 계약서",price:200,disc:.75,breach:.10,icon:"📋"},
-  master:{name:"마스터 계약서",price:500,disc:.5,breach:.03,icon:"📜"},
+  normal:{name:"일반 계약서",price:2,disc:1,breach:.20,icon:"📄"},
+  pro:{name:"프로 계약서",price:8,disc:.75,breach:.10,icon:"📋"},
+  master:{name:"마스터 계약서",price:25,disc:.5,breach:.03,icon:"📜"},
 };
-const BASE_DEMAND = {common:90,star:200,legend:380,mythic:650};
+const BASE_DEMAND = {common:5,star:15,legend:40,mythic:100}; // 단위: 억 (시작 자금 100억)
 const OFFERS = [{r:.8,t:"낮게"},{r:1,t:"적정"},{r:1.3,t:"높게"}];
-const demandOf = (u,grade) => Math.max(10, Math.round(BASE_DEMAND[u.f.rarity]*(0.55+0.45*u.hp/u.max)*GRADES[grade].disc/5)*5);
+const demandOf = (u,grade) => Math.max(1, Math.round(BASE_DEMAND[u.f.rarity]*(0.55+0.45*u.hp/u.max)*GRADES[grade].disc));
 const offerProb = ratio => clamp(0.5+(ratio-1)*1.3,.05,.95);
 const MAX_ROSTER = 6;
 
@@ -508,7 +508,7 @@ function draftPick(i){
   const d=G.draft, p=d.cands[i], f=structuredClone(fighterOf(p));
   d.exclude.add(String(p.playerId));
   G.team.push(f); d.round++;
-  if (d.round>=3){ G.run={stage:0, gold:300, papers:{normal:2,pro:0,master:0}, units:G.team.map(f=>mkUnit(f))}; G.screen="map"; }
+  if (d.round>=3){ G.run={stage:0, gold:100, papers:{normal:2,pro:0,master:0}, units:G.team.map(f=>mkUnit(f))}; G.screen="map"; }
   else d.cands=candidates(4,d.filter,d.exclude);
   render();
 }
@@ -526,18 +526,18 @@ function rMap(){
   <div class="panel"><div class="row"><b>${esc(p.name)}</b> ${badge(p.team)}</div>
   <div class="dim">홈 타입 스킬 위력 +20% · 상대: ${esc(p.team)} 소속${p.mod?` · ${MOD_TXT[p.mod]}`:""}</div></div>
   <h3 style="margin:8px 0">내 팀</h3>
-  <div class="grid">${r.units.map(u=>`<div class="card r-${u.f.rarity}"><b>${esc(u.f.name)}</b> <span class="dim">Lv${u.lv||1}</span> ${badge(u.f.type)} <span class="rar-${u.f.rarity}" style="font-size:12px">${RARITY[u.f.rarity].name}</span><div class="bar"><i style="width:${u.hp/u.max*100}%"></i></div><span class="dim">HP ${u.hp}/${u.max}</span><div class="dim" style="font-size:12px">${u.sk.map(s=>esc(s.name)).join(" · ")}</div><button ${r.units.length>1?"":"disabled"} onclick="releaseUnit(${r.units.indexOf(u)})">방출 (+${releaseValue(u)}원)</button></div>`).join("")}</div>
+  <div class="grid">${r.units.map(u=>`<div class="card r-${u.f.rarity}"><b>${esc(u.f.name)}</b> <span class="dim">Lv${u.lv||1}</span> ${badge(u.f.type)} <span class="rar-${u.f.rarity}" style="font-size:12px">${RARITY[u.f.rarity].name}</span><div class="bar"><i style="width:${u.hp/u.max*100}%"></i></div><span class="dim">HP ${u.hp}/${u.max}</span><div class="dim" style="font-size:12px">${u.sk.map(s=>esc(s.name)).join(" · ")}</div><button ${r.units.length>1?"":"disabled"} onclick="releaseUnit(${r.units.indexOf(u)})">방출 (+${releaseValue(u)}억)</button></div>`).join("")}</div>
   <div class="dim" style="margin-top:4px">로스터 ${r.units.length}/${MAX_ROSTER} · 방출하면 방출금 일부를 돌려받아요.</div>
-  <h3 style="margin:12px 0 8px">🛒 계약서 상점 <span class="dim">· 소지금 ${r.gold}원</span></h3>
-  <div class="grid">${Object.entries(GRADES).map(([k,g])=>`<div class="card"><b>${g.icon} ${g.name}</b> <span class="dim">보유 ${r.papers[k]}</span><small class="dim">합의액 ×${g.disc} · 파기 확률 ${Math.round(g.breach*100)}% · 협상 3회</small><button ${r.gold>=g.price?"":"disabled"} onclick="buyPaper('${k}')">${g.price}원 구매</button></div>`).join("")}</div>
+  <h3 style="margin:12px 0 8px">🛒 계약서 상점 <span class="dim">· 소지금 ${r.gold}억</span></h3>
+  <div class="grid">${Object.entries(GRADES).map(([k,g])=>`<div class="card"><b>${g.icon} ${g.name}</b> <span class="dim">보유 ${r.papers[k]}</span><small class="dim">합의액 ×${g.disc} · 파기 확률 ${Math.round(g.breach*100)}% · 협상 3회</small><button ${r.gold>=g.price?"":"disabled"} onclick="buyPaper('${k}')">${g.price}억 구매</button></div>`).join("")}</div>
   ${r.msg?`<div class="panel" style="margin-top:10px">${esc(r.msg)}</div>`:""}
   <div class="row" style="margin-top:12px"><button class="primary" onclick="startBattle()">경기 시작 ▶</button></div>`;
 }
-const releaseValue = u => Math.round(BASE_DEMAND[u.f.rarity]*0.3*(1+((u.lv||1)-1)*0.1)/5)*5;
+const releaseValue = u => Math.max(1,Math.round(BASE_DEMAND[u.f.rarity]*0.3*(1+((u.lv||1)-1)*0.1)));
 function releaseUnit(i){
   const r=G.run, u=r.units[i]; if(!u||r.units.length<=1) return;
-  if(!confirm(`${u.f.name} 선수를 방출할까요? (+${releaseValue(u)}원, 되돌릴 수 없음)`)) return;
-  r.gold+=releaseValue(u); r.units.splice(i,1); r.msg=`${u.f.name} 방출 (+${releaseValue(u)}원)`; render();
+  if(!confirm(`${u.f.name} 선수를 방출할까요? (+${releaseValue(u)}억, 되돌릴 수 없음)`)) return;
+  r.gold+=releaseValue(u); r.units.splice(i,1); r.msg=`${u.f.name} 방출 (+${releaseValue(u)}억)`; render();
 }
 function buyPaper(k){ const r=G.run,g=GRADES[k]; if(r.gold<g.price) return; r.gold-=g.price; r.papers[k]++; render(); }
 function makeEnemy(park, stageIdx){
@@ -572,7 +572,7 @@ function rBattle(){
       const hint = s.power>0 ? (mult>1?`<span class="up">◎ 효과 굉장</span>`:mult<1?`<span class="dn">▽ 별로</span>`:"") : "";
       return `<button class="sk" style="border-left-color:${COLOR[s.team]||"#888"}" ${ok?"":"disabled"} onclick="doSkill(${i})"><b>${esc(s.name)}</b>${skillLine(s)}<small>${esc(s.effect)}</small><small>${s.cur===null?"PP ∞":`PP ${s.cur}/${s.pp}`} ${hint}</small></button>`;
     }).join("")}</div>
-    <div class="row" style="margin-top:8px"><span class="dim">📜 계약 제안 (소지금 ${G.run.gold}원):</span>${Object.entries(GRADES).map(([k,g])=>`<button ${canAct&&G.run.papers[k]>0&&B.s[0].length<MAX_ROSTER?"":"disabled"} onclick="openContract('${k}')">${g.icon} ${g.name.replace(" 계약서","")} ×${G.run.papers[k]}</button>`).join("")}${B.s[0].length>=MAX_ROSTER?`<span class="dim">로스터 가득 참 — 맵에서 방출 가능</span>`:""}</div>
+    <div class="row" style="margin-top:8px"><span class="dim">📜 계약 제안 (소지금 ${G.run.gold}억):</span>${Object.entries(GRADES).map(([k,g])=>`<button ${canAct&&G.run.papers[k]>0&&B.s[0].length<MAX_ROSTER?"":"disabled"} onclick="openContract('${k}')">${g.icon} ${g.name.replace(" 계약서","")} ×${G.run.papers[k]}</button>`).join("")}${B.s[0].length>=MAX_ROSTER?`<span class="dim">로스터 가득 참 — 맵에서 방출 가능</span>`:""}</div>
     ${bench.length?`<div class="row" style="margin-top:8px"><span class="dim">교체:</span>${bench.map(({u,i})=>`<button ${canAct?"":"disabled"} onclick="doSwitch(${i})">${esc(u.f.name)} (${u.hp}/${u.max})</button>`).join("")}</div>`:""}`;
   const fields = B.fields.map(f=>`${f.label} ${f.turns}T`).join(" · ");
   return `<div class="row dim"><b style="color:var(--txt)">${esc(B.park.name)}</b>${B.park.mod?` · ${MOD_TXT[B.park.mod]}`:""} · 홈타입 ${esc(B.park.team)}</div>
@@ -586,17 +586,17 @@ function negHtml(N){
   const g=GRADES[N.grade], u=N.u, d=demandOf(u,N.grade);
   if (N.done) return `<div class="panel"><b>${esc(N.msg)}</b><div class="row" style="margin-top:8px"><button class="primary" onclick="closeNeg()">확인</button></div></div>`;
   return `<div class="panel"><b>${g.icon} ${g.name} 협상 — ${esc(u.f.name)}</b> <span class="dim">(${N.round}/3회차 · 파기 확률 ${Math.round(g.breach*100)}%)</span>
-  <div style="margin:6px 0">${esc(N.msg)}<br>상대 요구액 <b>${d}원</b> <span class="dim">(HP가 낮을수록 ↓)</span> · 소지금 ${G.run.gold}원</div>
-  <div class="row">${OFFERS.map(o=>{const pay=Math.round(d*o.r/5)*5;return `<button ${G.run.gold>=pay?"":"disabled"} onclick="offer(${o.r})">${o.t} ${pay}원 <small class="dim">합의 ${Math.round(offerProb(o.r)*100)}%</small></button>`}).join("")}<button onclick="giveUp()">협상 포기</button></div></div>`;
+  <div style="margin:6px 0">${esc(N.msg)}<br>상대 요구액 <b>${d}억</b> <span class="dim">(HP가 낮을수록 ↓)</span> · 소지금 ${G.run.gold}억</div>
+  <div class="row">${OFFERS.map(o=>{const pay=Math.round(d*o.r);return `<button ${G.run.gold>=pay?"":"disabled"} onclick="offer(${o.r})">${o.t} ${pay}억 <small class="dim">합의 ${Math.round(offerProb(o.r)*100)}%</small></button>`}).join("")}<button onclick="giveUp()">협상 포기</button></div></div>`;
 }
 function openContract(k){ const B=G.battle; if(G.locked||B.over||G.run.papers[k]<=0||B.s[0].length>=MAX_ROSTER) return; G.run.papers[k]--; const u=B.cur(1); G.neg={grade:k,round:1,u,done:null,msg:`「${u.f.name}」 선수 측과 협상 시작.`}; render(); }
 function offer(ratio){
   const N=G.neg; if(!N||N.done) return;
-  const d=demandOf(N.u,N.grade), pay=Math.round(d*ratio/5)*5; if(G.run.gold<pay) return;
+  const d=demandOf(N.u,N.grade), pay=Math.round(d*ratio); if(G.run.gold<pay) return;
   const p=offerProb(pay/d);
   if (Math.random()<p) {
     if (Math.random()<GRADES[N.grade].breach) { N.done="breach"; N.msg=`합의 직전, 계약 파기! (${GRADES[N.grade].name}만 소멸)`; }
-    else { G.run.gold-=pay; N.done="signed"; N.msg=`합의 성사! ${pay}원에 계약했다.`; }
+    else { G.run.gold-=pay; N.done="signed"; N.msg=`합의 성사! ${pay}억에 계약했다.`; }
   } else if (N.round>=3) { N.done="fail"; N.msg="3회 협상 모두 결렬…"; }
   else { N.round++; N.msg=`제안 거절 (합의 확률 ${Math.round(p*100)}%)… 다시 제안해보자.`; }
   render();
@@ -618,23 +618,22 @@ function afterBattle(){
   const B=G.battle, r=G.run;
   if (B.over==="lose"){ G.neg=null; G.screen="end"; G.won=false; render(); return; }
   G.best=Math.max(G.best,r.stage+1); localStorage.setItem("kbo-best",G.best);
-  const gold=100+30*r.stage; r.gold+=gold; r.msg=`승리 보상 +${gold}원. 생존 선수 Lv+1, HP 30% 회복.`;
+  const gold=15+5*r.stage; r.gold+=gold; r.msg=`승리 보상 +${gold}억. 생존 선수 Lv+1, HP 30% 회복.`;
   r.units.forEach(u=>{ if(alive(u)){ lvUp(u); u.hp=Math.min(u.max,u.hp+Math.round(u.max*.3)); } });
   if (r.stage>=STAGES.length-1){ G.screen="end"; G.won=true; render(); return; }
   G.reward = makeRewards(); G.screen="reward"; render();
 }
 function lvUp(u){ u.lv=(u.lv||1)+1; for (const k of ["atk","def","spd","mnt"]) u.f[k]=Math.round(u.f[k]*1.04); const om=u.max; u.max=Math.round(u.max*1.04); u.hp+=u.max-om; }
-function makeRewards(){
-  const out=[];
-  const usable = SKILLS.filter(s=>true);
-  for (let i=0;i<2;i++) out.push({kind:"skill", sk:pick(usable)});
-  out.push(pick([{kind:"heal"},{kind:"boost"}]));
+function makeRewards(){ // 회복은 언제나 포함
+  const out=[{kind:"heal"}];
+  out.push({kind:"skill", sk:pick(SKILLS)});
+  out.push(Math.random()<.5 ? {kind:"skill", sk:pick(SKILLS)} : {kind:"boost"});
   return out;
 }
 function rReward(){
   const R=G.reward;
   if (R.step==="target") return rTarget();
-  return `<h2>보상 선택</h2><p class="dim">${esc(G.run.msg||"")} (소지금 ${G.run.gold}원)</p>
+  return `<h2>보상 선택</h2><p class="dim">${esc(G.run.msg||"")} (소지금 ${G.run.gold}억)</p>
   <div class="grid">${R.map((o,i)=>`<div class="card" style="cursor:pointer" onclick="pickReward(${i})">${
     o.kind==="skill"?`<b>스킬: ${esc(o.sk.name)}</b>${badge(o.sk.team)}${skillLine(o.sk)}<small class="dim">${esc(o.sk.effect)}</small><small class="dim">요구 포지션: ${esc(o.sk.position)} · PP ${o.sk.pp}</small>`
     : o.kind==="heal"?`<b>🩹 전원 완전 회복</b><small class="dim">HP·PP 전부 회복</small>`
