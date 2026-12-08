@@ -26,7 +26,7 @@ select{font:inherit;background:var(--panel2);color:var(--txt);border:1px solid v
 .card{background:var(--panel2);border:2px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:6px}
 .card.sel{border-color:var(--acc)}
 .card.r-star{box-shadow:0 0 0 1px #6cb6ff55}.card.r-legend{box-shadow:0 0 12px #c58bff88}.card.r-mythic{box-shadow:0 0 16px #ff9f43aa}
-.ph{width:56px;height:70px;border-radius:8px;background:#0003;object-fit:cover;flex:none}
+.ph{width:56px;height:70px;border-radius:8px;background:#0003;object-fit:cover;object-position:top center;flex:none}
 .ph.empty{display:flex;align-items:center;justify-content:center;font-size:22px;color:var(--dim)}
 .stats{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;font-size:12px;text-align:center}
 .stats b{display:block;font-size:14px}
@@ -198,6 +198,10 @@ const FX = {
  "키움_19":{pierce:.2},
  "키움_20":{self:{atk:1,def:-1}},
  "키움_21":{team:{def:1}},
+ "키움_22":{acc:.9,crit:.25},
+ "키움_23":{always:1,crit:.1},
+ "키움_24":{self:{atk:1},foe:{mnt:-1}},
+ "키움_25":{self:{mnt:2}},
 };
 const fxOf = sk => FX[sk.id] || {};
 

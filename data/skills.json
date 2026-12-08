@@ -678,5 +678,50 @@
   "effect": "아군 전원 수비 +1",
   "position": "내야",
   "owner": "데이비슨"
+ },
+ {
+  "id": "키움_22",
+  "name": "티라노 스윙",
+  "team": "키움",
+  "category": "타격",
+  "power": 125,
+  "pp": 3,
+  "effect": "전용기 · 팔을 접고 몸통으로 돌려치는 괴력. 명중 90%, 급소율 +25%",
+  "position": "내야",
+  "owner": "박병호",
+  "signature": true
+ },
+ {
+  "id": "키움_23",
+  "name": "레벨 스윙",
+  "team": "키움",
+  "category": "타격",
+  "power": 70,
+  "pp": 15,
+  "effect": "필중, 급소율 +10%",
+  "position": "내야",
+  "owner": "박병호"
+ },
+ {
+  "id": "키움_24",
+  "name": "홈런왕의 위엄",
+  "team": "키움",
+  "category": "보조",
+  "power": 0,
+  "pp": 10,
+  "effect": "자신의 타격 +1, 상대 멘탈 -1",
+  "position": "내야",
+  "owner": "박병호"
+ },
+ {
+  "id": "키움_25",
+  "name": "타격 루틴",
+  "team": "키움",
+  "category": "보조",
+  "power": 0,
+  "pp": 10,
+  "effect": "자신의 멘탈 +2",
+  "position": "내야",
+  "owner": "박병호"
  }
 ]

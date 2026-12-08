@@ -85,5 +85,27 @@
    "키움_20",
    "키움_21"
   ]
+ },
+ {
+  "id": "kiwoom-parkbyungho",
+  "name": "박병호",
+  "team": "키움",
+  "role": "legend",
+  "pos": "내야수",
+  "number": 52,
+  "rarity": "mythic",
+  "hp": 205,
+  "atk": 100,
+  "def": 66,
+  "spd": 62,
+  "mnt": 68,
+  "photo": "assets/players/park-byungho.png",
+  "desc": "국민 거포, 박뱅. KBO 역대 최다 홈런왕 6회. 키움이 부정할 수 없는 레전드.",
+  "skills": [
+   "키움_22",
+   "키움_23",
+   "키움_24",
+   "키움_25"
+  ]
  }
 ]
