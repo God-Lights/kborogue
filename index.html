@@ -526,11 +526,18 @@ function rMap(){
   <div class="panel"><div class="row"><b>${esc(p.name)}</b> ${badge(p.team)}</div>
   <div class="dim">홈 타입 스킬 위력 +20% · 상대: ${esc(p.team)} 소속${p.mod?` · ${MOD_TXT[p.mod]}`:""}</div></div>
   <h3 style="margin:8px 0">내 팀</h3>
-  <div class="grid">${r.units.map(u=>`<div class="card r-${u.f.rarity}"><b>${esc(u.f.name)}</b> <span class="dim">Lv${u.lv||1}</span> ${badge(u.f.type)} <span class="rar-${u.f.rarity}" style="font-size:12px">${RARITY[u.f.rarity].name}</span><div class="bar"><i style="width:${u.hp/u.max*100}%"></i></div><span class="dim">HP ${u.hp}/${u.max}</span><div class="dim" style="font-size:12px">${u.sk.map(s=>esc(s.name)).join(" · ")}</div></div>`).join("")}</div>
+  <div class="grid">${r.units.map(u=>`<div class="card r-${u.f.rarity}"><b>${esc(u.f.name)}</b> <span class="dim">Lv${u.lv||1}</span> ${badge(u.f.type)} <span class="rar-${u.f.rarity}" style="font-size:12px">${RARITY[u.f.rarity].name}</span><div class="bar"><i style="width:${u.hp/u.max*100}%"></i></div><span class="dim">HP ${u.hp}/${u.max}</span><div class="dim" style="font-size:12px">${u.sk.map(s=>esc(s.name)).join(" · ")}</div><button ${r.units.length>1?"":"disabled"} onclick="releaseUnit(${r.units.indexOf(u)})">방출 (+${releaseValue(u)}원)</button></div>`).join("")}</div>
+  <div class="dim" style="margin-top:4px">로스터 ${r.units.length}/${MAX_ROSTER} · 방출하면 방출금 일부를 돌려받아요.</div>
   <h3 style="margin:12px 0 8px">🛒 계약서 상점 <span class="dim">· 소지금 ${r.gold}원</span></h3>
   <div class="grid">${Object.entries(GRADES).map(([k,g])=>`<div class="card"><b>${g.icon} ${g.name}</b> <span class="dim">보유 ${r.papers[k]}</span><small class="dim">합의액 ×${g.disc} · 파기 확률 ${Math.round(g.breach*100)}% · 협상 3회</small><button ${r.gold>=g.price?"":"disabled"} onclick="buyPaper('${k}')">${g.price}원 구매</button></div>`).join("")}</div>
   ${r.msg?`<div class="panel" style="margin-top:10px">${esc(r.msg)}</div>`:""}
   <div class="row" style="margin-top:12px"><button class="primary" onclick="startBattle()">경기 시작 ▶</button></div>`;
+}
+const releaseValue = u => Math.round(BASE_DEMAND[u.f.rarity]*0.3*(1+((u.lv||1)-1)*0.1)/5)*5;
+function releaseUnit(i){
+  const r=G.run, u=r.units[i]; if(!u||r.units.length<=1) return;
+  if(!confirm(`${u.f.name} 선수를 방출할까요? (+${releaseValue(u)}원, 되돌릴 수 없음)`)) return;
+  r.gold+=releaseValue(u); r.units.splice(i,1); r.msg=`${u.f.name} 방출 (+${releaseValue(u)}원)`; render();
 }
 function buyPaper(k){ const r=G.run,g=GRADES[k]; if(r.gold<g.price) return; r.gold-=g.price; r.papers[k]++; render(); }
 function makeEnemy(park, stageIdx){
@@ -565,7 +572,7 @@ function rBattle(){
       const hint = s.power>0 ? (mult>1?`<span class="up">◎ 효과 굉장</span>`:mult<1?`<span class="dn">▽ 별로</span>`:"") : "";
       return `<button class="sk" style="border-left-color:${COLOR[s.team]||"#888"}" ${ok?"":"disabled"} onclick="doSkill(${i})"><b>${esc(s.name)}</b>${skillLine(s)}<small>${esc(s.effect)}</small><small>${s.cur===null?"PP ∞":`PP ${s.cur}/${s.pp}`} ${hint}</small></button>`;
     }).join("")}</div>
-    <div class="row" style="margin-top:8px"><span class="dim">📜 계약 제안 (소지금 ${G.run.gold}원):</span>${Object.entries(GRADES).map(([k,g])=>`<button ${canAct&&G.run.papers[k]>0&&B.s[0].length<MAX_ROSTER?"":"disabled"} onclick="openContract('${k}')">${g.icon} ${g.name.replace(" 계약서","")} ×${G.run.papers[k]}</button>`).join("")}${B.s[0].length>=MAX_ROSTER?`<span class="dim">로스터 가득 참</span>`:""}</div>
+    <div class="row" style="margin-top:8px"><span class="dim">📜 계약 제안 (소지금 ${G.run.gold}원):</span>${Object.entries(GRADES).map(([k,g])=>`<button ${canAct&&G.run.papers[k]>0&&B.s[0].length<MAX_ROSTER?"":"disabled"} onclick="openContract('${k}')">${g.icon} ${g.name.replace(" 계약서","")} ×${G.run.papers[k]}</button>`).join("")}${B.s[0].length>=MAX_ROSTER?`<span class="dim">로스터 가득 참 — 맵에서 방출 가능</span>`:""}</div>
     ${bench.length?`<div class="row" style="margin-top:8px"><span class="dim">교체:</span>${bench.map(({u,i})=>`<button ${canAct?"":"disabled"} onclick="doSwitch(${i})">${esc(u.f.name)} (${u.hp}/${u.max})</button>`).join("")}</div>`:""}`;
   const fields = B.fields.map(f=>`${f.label} ${f.turns}T`).join(" · ");
   return `<div class="row dim"><b style="color:var(--txt)">${esc(B.park.name)}</b>${B.park.mod?` · ${MOD_TXT[B.park.mod]}`:""} · 홈타입 ${esc(B.park.team)}</div>
