@@ -81,7 +81,8 @@ const BASE_DEMAND = {common:5,star:15,legend:40,mythic:100}; // 단위: 억 (시
 const OFFERS = [{r:.8,t:"낮게"},{r:1,t:"적정"},{r:1.3,t:"높게"}];
 const demandOf = (u,grade) => Math.max(1, Math.round(BASE_DEMAND[u.f.rarity]*(0.55+0.45*u.hp/u.max)*GRADES[grade].disc));
 const offerProb = ratio => clamp(0.5+(ratio-1)*1.3,.05,.95);
-const MAX_ROSTER = 6;
+const MAX_ROSTER = 12;
+const DRAFT = {rounds:9, choices:8, rerolls:3}; // 8장 중 1장 · 라운드당 새로고침 3회 · 총 9번
 
 /* ======================= 유틸 ======================= */
 const $app = document.getElementById("app");
@@ -488,27 +489,26 @@ function rTitle(){
 }
 async function startRun(){
   if (!G.pool.length) await loadPool();
-  G.team=[]; G.draft={round:0, rerolls:2, filter:"", exclude:new Set()};
-  G.draft.cands = candidates(4, "", G.draft.exclude);
+  G.team=[]; G.draft={round:0, rerolls:DRAFT.rerolls, exclude:new Set()};
+  G.draft.cands = candidates(DRAFT.choices, "", G.draft.exclude);
   G.screen="draft"; render();
 }
 function rDraft(){
   const d=G.draft;
-  return `<h2>선수 영입 (${d.round+1}/3)</h2>
+  return `<h2>선수 영입 (${d.round+1}/${DRAFT.rounds})</h2>
   ${G.demo?`<div class="panel" style="border-color:var(--bad)">⚠ API 연결 실패 — 데모 선수로 진행 중 <span class="dim">(${esc(G.err)})</span></div>`:""}
-  <div class="row" style="margin:8px 0"><span class="dim">팀 필터</span><select onchange="draftFilter(this.value)"><option value="">전체</option>${TEAMS.map(t=>`<option ${d.filter===t?"selected":""}>${esc(t)}</option>`).join("")}</select>
+  <div class="row" style="margin:8px 0"><span class="dim">${DRAFT.choices}명 중 1명을 반드시 선택</span>
   <button onclick="draftReroll()" ${d.rerolls?"":"disabled"}>🔄 새로고침 (${d.rerolls})</button></div>
   <div class="row dim" style="margin-bottom:8px">내 팀: ${G.team.map(f=>esc(f.name)).join(", ")||"-"}</div>
   <div class="grid">${d.cands.map((p,i)=>fighterCard(fighterOf(p), `onclick="draftPick(${i})" style="cursor:pointer"`)).join("")}</div>`;
 }
-function draftFilter(v){ const d=G.draft; d.filter=v; d.cands=candidates(4,v,d.exclude); render(); }
-function draftReroll(){ const d=G.draft; if(!d.rerolls) return; d.rerolls--; d.cands=candidates(4,d.filter,d.exclude); render(); }
+function draftReroll(){ const d=G.draft; if(!d.rerolls) return; d.rerolls--; d.cands=candidates(DRAFT.choices,"",d.exclude); render(); }
 function draftPick(i){
   const d=G.draft, p=d.cands[i], f=structuredClone(fighterOf(p));
   d.exclude.add(String(p.playerId));
   G.team.push(f); d.round++;
-  if (d.round>=3){ G.run={stage:0, gold:100, papers:{normal:2,pro:0,master:0}, units:G.team.map(f=>mkUnit(f))}; G.screen="map"; }
-  else d.cands=candidates(4,d.filter,d.exclude);
+  if (d.round>=DRAFT.rounds){ G.run={stage:0, gold:100, papers:{normal:2,pro:0,master:0}, units:G.team.map(f=>mkUnit(f))}; G.screen="map"; }
+  else { d.rerolls=DRAFT.rerolls; d.cands=candidates(DRAFT.choices,"",d.exclude); }
   render();
 }
 
