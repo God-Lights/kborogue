@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>크보로그 — KBO 로그라이크 배틀</title>
+<style>
+:root{--bg:#0e1a14;--panel:#16271e;--panel2:#1d3226;--line:#2b4838;--txt:#eaf3ec;--dim:#8fa89a;--acc:#f2c14e;--bad:#e5484d;--good:#46c37b}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(circle at 50% -10%,#1f4a33,var(--bg) 60%);color:var(--txt);font-family:system-ui,-apple-system,"Noto Sans KR","Malgun Gothic",sans-serif;min-height:100vh}
+#app{max-width:980px;margin:0 auto;padding:14px}
+h1,h2,h3{margin:0}
+button{font:inherit;color:inherit;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 12px;cursor:pointer}
+button:hover:not(:disabled){border-color:var(--acc)}
+button:disabled{opacity:.4;cursor:not-allowed}
+button.primary{background:var(--acc);color:#2a2000;border-color:var(--acc);font-weight:700}
+select{font:inherit;background:var(--panel2);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:6px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.title{text-align:center;padding:40px 10px}
+.title h1{font-size:40px;letter-spacing:-1px}
+.dim{color:var(--dim);font-size:13px}
+.badge{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:700;color:#fff}
+.rar-common{color:#b6c7bd}.rar-star{color:#6cb6ff}.rar-legend{color:#c58bff}.rar-mythic{color:#ff9f43}
+.card{background:var(--panel2);border:2px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:6px}
+.card.sel{border-color:var(--acc)}
+.card.r-star{box-shadow:0 0 0 1px #6cb6ff55}.card.r-legend{box-shadow:0 0 12px #c58bff88}.card.r-mythic{box-shadow:0 0 16px #ff9f43aa}
+.ph{width:56px;height:70px;border-radius:8px;background:#0003;object-fit:cover;flex:none}
+.ph.empty{display:flex;align-items:center;justify-content:center;font-size:22px;color:var(--dim)}
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;font-size:12px;text-align:center}
+.stats b{display:block;font-size:14px}
+.bar{height:9px;border-radius:6px;background:#0005;overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--good);transition:width .4s}
+.bar>i.mid{background:var(--acc)}.bar>i.low{background:var(--bad)}
+.arena{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:640px){.arena{grid-template-columns:1fr}}
+.fighter{display:flex;gap:10px;align-items:center}
+.fighter .info{flex:1;min-width:0}
+.fighter.hit{animation:shake .3s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.skills{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px}
+.sk{text-align:left;display:flex;flex-direction:column;gap:2px;border-left-width:5px}
+.sk small{color:var(--dim)}
+.log{height:150px;overflow:auto;font-size:14px;line-height:1.5;background:#0004;border-radius:10px;padding:8px}
+.log div.b{color:var(--acc)}
+.chips{display:flex;gap:4px;flex-wrap:wrap;margin-top:2px}
+.chip{font-size:11px;background:#0005;border-radius:6px;padding:0 5px}
+.up{color:var(--good)}.dn{color:var(--bad)}
+.fieldbar{font-size:13px;color:var(--dim);margin:6px 0}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="game-data.js"></script>
+<script>
+"use strict";
+/* ======================= 데이터 ======================= */
+const DATA = window.KBO_DATA;
+const TEAMS = DATA.teams, CHART = DATA.chart, SKILLS = DATA.skills;
+const SK_BY_ID = Object.fromEntries(SKILLS.map(s => [s.id, s]));
+const API = "https://bstats.officialgl.com";
+const COLOR = {두산:"#1a1748",LG:"#c30452",SSG:"#ce0e2d",KIA:"#ea0029",삼성:"#074ca1",롯데:"#041e42",한화:"#f37321",NC:"#315288",KT:"#b0b3b8",키움:"#820024","무속성":"#556"};
+const MAIN_PARK = {두산:"잠실",LG:"잠실",SSG:"인천 SSG랜더스필드",KIA:"광주 챔피언스필드",삼성:"대구 라이온즈파크",롯데:"사직",한화:"대전 볼파크",NC:"창원 NC파크",KT:"수원 KT위즈파크",키움:"고척 스카이돔"};
+const SECOND_PARK = {롯데:"울산 문수",한화:"청주",삼성:"포항",KIA:"군산"};
+const PARK_MOD = {두산:"big",LG:"big",키움:"dome",SSG:"small"};
+const MOD_TXT = {big:"넓은 구장: 강타 위력 ↓", small:"좁은 구장: 강타 위력 ↑", dome:"돔: 필드효과 무효"};
+const RARITY = { // 희귀도 규칙 — 여기만 고치면 됨
+  common:{name:"일반",mult:1.0,w:70},
+  star:{name:"스타",mult:1.1,w:20},
+  legend:{name:"전설(해외진출)",mult:1.25,w:7},
+  mythic:{name:"신화(은퇴 레전드)",mult:1.4,w:3},
+};
+
+/* ======================= 유틸 ======================= */
+const $app = document.getElementById("app");
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num = v => { const n = parseFloat(v); return Number.isFinite(n) ? n : null; };
+const clamp = (x,a,b) => Math.max(a, Math.min(b, x));
+const rnd = (a,b) => a + Math.random()*(b-a);
+const ri = (a,b) => Math.floor(rnd(a, b+1));
+const pick = arr => arr[Math.floor(Math.random()*arr.length)];
+const shuffle = a => { a = a.slice(); for (let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function hash(s){ let h=2166136261; for (const c of String(s)) { h^=c.charCodeAt(0); h=Math.imul(h,16777619); } return h>>>0; }
+const teamOf = name => name ? (TEAMS.find(t => String(name).includes(t)) || null) : null;
+const stageMult = n => n >= 0 ? (2+n)/2 : 2/(2-n);
+const badge = t => `<span class="badge" style="background:${COLOR[t]||COLOR["무속성"]}">${esc(t||"무속성")}</span>`;
+const typeMult = (atkType, defType) => (atkType && defType && CHART[atkType]) ? CHART[atkType][defType] ?? 1 : 1;
+
+/* ======================= API ======================= */
+async function api(path){
+  const key = "kbo:" + path;
+  try { const c = JSON.parse(sessionStorage.getItem(key) || "null"); if (c && Date.now()-c.t < 3600e3) return c.d; } catch(e){}
+  const r = await fetch(API + path);
+  if (!r.ok) throw new Error("API " + r.status);
+  const d = await r.json();
+  try { sessionStorage.setItem(key, JSON.stringify({t:Date.now(), d})); } catch(e){}
+  return d;
+}
+const FIELDS = "playerId,name,team,position,number,photo,active,bats_throws,height,weight,season";
+async function fetchAll(active){
+  const out = []; let offset = 0;
+  for (;;) {
+    const d = await api(`/api/players?active=${active}&fields=${FIELDS}&limit=1000&offset=${offset}`);
+    const list = Array.isArray(d.players) ? d.players : [];
+    out.push(...list);
+    offset += 1000;
+    if (!list.length || offset >= (d.total ?? 0)) break;
+  }
+  return out;
+}
+function demoPlayers(){
+  const out = [], P = ["투수","투수","투수","포수","내야수","내야수","외야수","외야수"];
+  TEAMS.forEach(t => P.forEach((pos,i) => {
+    const h = hash(t+i);
+    const season = pos==="투수" ? {ERA:(2.5+(h%30)/10).toFixed(2)} : {OPS:(0.62+(h%25)/100).toFixed(3)};
+    out.push({playerId:`demo-${t}-${i}`, name:`${t} 데모${i+1}`, team:t, position:pos, active:true, season});
+  }));
+  out.push({playerId:"demo-L1",name:"해외파 데모",team:"MLB",position:"외야수",active:true,season:{OPS:"0.900"}});
+  out.push({playerId:"demo-M1",name:"레전드 데모",team:"삼성",position:"투수",active:false,season:{}});
+  return out;
+}
+
+/* ======================= 선수 → 파이터 ======================= */
+const posGroup = pos => !pos ? "지명타자" : pos.includes("투") ? "선발" : pos.includes("포") ? "포수" : pos.includes("내") ? "내야" : pos.includes("외") ? "외야" : "지명타자";
+const canUse = (sk, f) => sk.position==="전체" || sk.position===f.pg || (sk.position==="지명타자" && f.pg!=="선발");
+
+function rarityOf(p, type, base){
+  if (p.active === false) return "mythic";
+  if (!type) return "legend";                // KBO 10개 팀이 아닌 현역 = 해외진출
+  return base >= 80 ? "star" : "common";
+}
+function toFighter(p, forceRarity){
+  const s = p.season || {};
+  const pg = posGroup(p.position), h = hash(p.playerId ?? p.name);
+  const type = teamOf(p.team);
+  let atk;
+  if (pg === "선발") { const e = num(s.ERA); atk = e==null ? 60+(h%15) : 60 + (4.5-e)*14; }
+  else { const o = num(s.OPS); atk = o==null ? 58+(h%16) : 60 + (o-0.72)*140; }
+  atk = clamp(atk, 35, 110);
+  let def = 50 + (h>>3)%22 + (pg==="포수"?12:pg==="내야"?6:0);
+  let spd = 45 + (h>>5)%30 + (pg==="외야"?8:0) - (pg==="선발"||pg==="포수"?8:0) + (num(s.SB)||0)*0.6;
+  let mnt = 45 + (h>>7)%28 + (num(s.SV)||0)*0.5 + (num(s.W)||0)*0.8;
+  let hp = 95 + (h>>9)%25 + (pg==="선발"?18:0);
+  const rar = forceRarity || rarityOf(p, type, atk), m = RARITY[rar].mult;
+  const f = {id:String(p.playerId ?? p.name), name:p.name||"무명", team:p.team||"무소속", type, pos:p.position||"", pg,
+    photo:p.photo||"", number:p.number, rarity:rar,
+    atk:Math.round(atk*m), def:Math.round(def*m), spd:Math.round(clamp(spd,30,110)*m), mnt:Math.round(clamp(mnt,30,110)*m), hp:Math.round(hp*m*1.45)};
+  f.skills = starterSkills(f);
+  return f;
+}
+const BASIC = f => ({id:"basic", name: f.pg==="선발" ? "기본 투구" : "기본 타격", team:"", category: f.pg==="선발"?"투구":"타격", power:42, pp:null, effect:"무속성 기본기", position:"전체"});
+function starterSkills(f){
+  const pool = SKILLS.filter(s => s.team===f.type && canUse(s,f));
+  const dmg = shuffle(pool.filter(s => s.power>0)), sup = shuffle(pool.filter(s => s.power===0));
+  const chosen = [];
+  if (dmg.length) chosen.push(dmg.pop());
+  const rest = shuffle([...dmg, ...sup]);
+  while (chosen.length < 3 && rest.length) chosen.push(rest.pop());
+  return [BASIC(f), ...chosen].map(s => ({...s, cur:s.pp}));
+}
+
+/* ======================= 스킬 효과 ======================= */
+// pw: 위력배율, prio: 선공, pierce: 방어무시, crit: 급소+, recoil/drain: 반동/회복(데미지비), hits:[a,b],
+// self/foe/team: 스테이지 변화, heal: 최대HP비 회복, st: 상태, special: 개별처리, always: 필중
+const FX = {
+ "두산_1":{prio:1, pw:(a)=>1+Math.max(0,a.f.spd-60)/80},
+ "두산_2":{prio:1, foe:{def:-1}},
+ "두산_3":{special:"miracle"},
+ "두산_4":{prio:1, always:1, self:{spd:1}},
+ "두산_5":{special:"stack"},
+ "LG_1":{hits:[2,2]},
+ "LG_2":{self:{atk:1,mnt:1}},
+ "LG_3":{bigPen:1},
+ "LG_4":{always:1},
+ "LG_5":{team:{spd:1}},
+ "SSG_1":{recoil:.15, home:1.3},
+ "SSG_2":{crit:.25},
+ "SSG_3":{field:{kind:"all",pct:.2,turns:3,label:"인천 바람"}},
+ "SSG_4":{hits:[2,5]},
+ "SSG_5":{heal:.4},
+ "KIA_1":{special:"dynasty"},
+ "KIA_2":{foe:{mnt:-1}},
+ "KIA_3":{crit:.15, seBonus:1.25},
+ "KIA_4":{prio:1},
+ "KIA_5":{field:{kind:"type",team:"KIA",pct:.15,turns:3,label:"광주 열기"}},
+ "삼성_1":{pierce:.2},
+ "삼성_2":{pw:(a)=>1+Math.max(0,a.f.spd-60)/100},
+ "삼성_3":{acc:.9, home:1},
+ "삼성_4":{foe:{atk:-1}},
+ "삼성_5":{special:"guard"},
+ "롯데_1":{special:"gull"},
+ "롯데_2":{special:"cheer"},
+ "롯데_3":{pw:(a,d)=>d.hp/d.max>.7?1.2:1},
+ "롯데_4":{special:"stack"},
+ "롯데_5":{special:"critteam"},
+ "한화_1":{usable:u=>u.hp/u.max<=.25},
+ "한화_2":{self:{mnt:1,def:1}},
+ "한화_3":{drainMax:.1},
+ "한화_4":{burn:.3},
+ "한화_5":{special:"endure"},
+ "NC_1":{self:{spd:1,mnt:1}},
+ "NC_2":{always:1},
+ "NC_3":{foe:{spd:-1}},
+ "NC_4":{special:"nextcrit"},
+ "NC_5":{special:"adapt"},
+ "KT_1":{conf:.25},
+ "KT_2":{special:"randbuff"},
+ "KT_3":{field:{kind:"invert",turns:3,label:"수원 요술(상성 반전)"}},
+ "KT_4":{prio:1, always:1},
+ "KT_5":{pw:()=>rnd(.5,2.5)},
+ "키움_1":{pw:(a)=>a.f.rarity==="common"?1.3:a.f.rarity==="star"?1.1:1},
+ "키움_2":{special:"grow"},
+ "키움_3":{ignoreField:1},
+ "키움_4":{usable:u=>u.f.rarity==="common"},
+ "키움_5":{team:{mnt:1}},
+};
+const fxOf = sk => FX[sk.id] || {};
+
+/* ======================= 전투 엔진 ======================= */
+const SIDE = ["아군","적"];
+const mkUnit = (f, scale=1) => ({f, max:Math.round(f.hp*scale), hp:Math.round(f.hp*scale), sk:f.skills.map(s=>({...s})), scale, enemy:false});
+function resetBattleState(u){ u.st={atk:0,def:0,spd:0,mnt:0}; u.burn=0; u.conf=0; u.guard=0; u.endure=false; u.announced=!alive(u); u.critTeam=0; u.nextcrit=false; u.stack=0; u.grown=false; u.lastUsed=null; }
+const alive = u => u.hp > 0;
+const effSpd = u => u.f.spd * stageMult(u.st.spd) * (u.burn?0.9:1);
+
+class Battle {
+  constructor(player, enemy, park, ui){
+    this.s = [player, enemy]; this.act=[0,0]; this.park=park; this.fields=[]; this.ui=ui; this.log=[]; this.over=null; this.turn=0;
+    this.s.forEach((side,i)=>side.forEach(u=>{u.enemy=i===1; resetBattleState(u);}));
+    this.act[0] = Math.max(0, player.findIndex(alive)); this.act[1]=0;
+  }
+  cur(i){ return this.s[i][this.act[i]]; }
+  say(m,cls=""){ this.log.push({m,cls}); this.ui.render(); }
+  inverted(){ return this.fields.some(f=>f.kind==="invert"); }
+  async pause(ms=520){ this.ui.render(); await sleep(ms); }
+  usable(u,sk){ return (sk.cur===null || sk.cur>0) && (!fxOf(sk).usable || fxOf(sk).usable(u)); }
+  chooseEnemy(){
+    const a=this.cur(1), d=this.cur(0);
+    const opts = a.sk.filter(s=>this.usable(a,s));
+    const scored = opts.map(s=>{
+      let v = s.power>0 ? s.power * (s.team? typeMult(s.team,d.f.type)*(a.f.type===s.team?1.25:1) : 1) : 25;
+      if (s.power===0 && a.hp/a.max<.4 && fxOf(s).heal) v=90;
+      return {s, v: v*rnd(.7,1.3)};
+    }).sort((x,y)=>y.v-x.v);
+    return scored[0]?.s ?? a.sk[0];
+  }
+  async playTurn(playerAction){ // {type:'skill',i} | {type:'switch',i}
+    this.turn++;
+    const enemyAct = {type:"skill", i:this.cur(1).sk.indexOf(this.chooseEnemy())};
+    const acts = [{side:0,...playerAction},{side:1,...enemyAct}];
+    // 교체 먼저
+    for (const a of acts) if (a.type==="switch") { await this.doSwitch(a.side,a.i); }
+    const skills = acts.filter(a=>a.type==="skill").map(a=>{const u=this.cur(a.side); return {...a, u, sk:u.sk[a.i], pr:fxOf(u.sk[a.i]).prio||0, sp:effSpd(u)+Math.random()};});
+    skills.sort((x,y)=> y.pr-x.pr || y.sp-x.sp);
+    for (const a of skills) {
+      if (this.over) break;
+      if (!alive(a.u) || this.cur(a.side)!==a.u) continue;
+      await this.useSkill(a.side, a.sk);
+      await this.handleFaint();
+    }
+    if (!this.over) await this.endTurn();
+    if (!this.over) this.ui.render();
+  }
+  async doSwitch(side,i){
+    const u=this.s[side][i]; this.act[side]=i;
+    this.say(`${SIDE[side]}: ${u.f.name} 등판!`,"b"); await this.pause(450);
+  }
+  async handleFaint(){
+    for (const side of [1,0]) {
+      const u = this.cur(side);
+      if (alive(u) || u.announced) continue;
+      u.announced=true;
+      this.say(`${u.f.name} 쓰러짐!`,"b"); await this.pause(450);
+      const next = this.s[side].findIndex(alive);
+      if (next < 0) { this.over = side===0 ? "lose" : "win"; this.ui.render(); return; }
+      if (side===1) { this.act[1]=next; this.say(`적: ${this.cur(1).f.name} 등판!`,"b"); await this.pause(450); }
+      else { this.needSwitch = true; }
+    }
+  }
+  tm(u){ return this.s[u.enemy?1:0]; }
+  stage(u,k,n,label){
+    const before=u.st[k]; u.st[k]=clamp(before+n,-4,4);
+    const nm={atk:"타격",def:"수비",spd:"주력",mnt:"멘탈"}[k];
+    if (u.st[k]===before) this.say(`${u.f.name}의 ${nm}은(는) 더 변하지 않는다.`);
+    else this.say(`${u.f.name}의 ${nm} ${n>0?"▲":"▼"}${Math.abs(n)>1?"▲":""}`, n>0?"up":"dn");
+  }
+  heal(u,frac,label){
+    const h=Math.min(u.max-u.hp, Math.round(u.max*frac)); if (h<=0) return;
+    u.hp+=h; this.say(`${u.f.name} HP ${h} 회복`,"up");
+  }
+  async useSkill(side, sk){
+    const a=this.cur(side), d=this.cur(1-side), fx=fxOf(sk);
+    if (sk.cur!==null) sk.cur--;
+    a.lastUsed = sk.id;
+    this.say(`${SIDE[side]} ${a.f.name}의 「${sk.name}」!`,"b");
+    if (a.conf>0 && Math.random()<.33) {
+      a.conf--; const dm=Math.max(1,Math.round(a.max*.1)); a.hp=Math.max(0,a.hp-dm);
+      this.say(`혼란! 스스로를 맞췄다. (-${dm})`,"dn"); this.ui.hit(side); await this.pause(); return;
+    }
+    // 특수 비데미지
+    if (fx.special && await this.special(fx.special, a, d, sk, fx)) { await this.pause(); return; }
+    if (sk.power>0) {
+      // 명중
+      const acc = fx.always ? 1 : clamp(0.95*Math.sqrt(stageMult(a.st.mnt)/stageMult(d.st.mnt)),.5,1)*(fx.acc||1);
+      const n = fx.hits ? ri(fx.hits[0],fx.hits[1]) : 1;
+      let total=0, hitN=0, se=1;
+      for (let k=0;k<n;k++){
+        if (!alive(d)) break;
+        if (Math.random()>acc) { if (k===0) this.say("빗나갔다!"); break; }
+        const r=this.damage(a,d,sk,fx);
+        se=r.mult; d.hp=Math.max(0,d.hp-r.dmg); total+=r.dmg; hitN++;
+        this.ui.hit(1-side);
+        if (r.crit) this.say("급소 적중!","b");
+        await this.pause(280);
+      }
+      if (hitN) {
+        if (se>1) this.say("효과가 굉장했다!","up"); else if (se<1) this.say("효과가 별로인 듯하다…","dn");
+        if (fx.hits && hitN>1) this.say(`${hitN}회 적중! (총 ${total})`);
+        else this.say(`${total} 데미지`);
+        if (fx.recoil) { const r=Math.max(1,Math.round(total*fx.recoil)); a.hp=Math.max(0,a.hp-r); this.say(`반동으로 ${r} 피해`,"dn"); }
+        if (fx.drainMax) this.heal(a,fx.drainMax);
+        if (alive(d)) this.sideEffects(a,d,fx);
+      }
+    } else {
+      this.sideEffects(a,d,fx);
+    }
+    await this.pause();
+  }
+  sideEffects(a,d,fx){
+    if (fx.self) for (const k in fx.self) this.stage(a,k,fx.self[k]);
+    if (fx.foe && alive(d)) for (const k in fx.foe) this.stage(d,k,fx.foe[k]);
+    if (fx.team) for (const u of this.tm(a)) if (alive(u)) for (const k in fx.team) this.stage(u,k,fx.team[k]);
+    if (fx.heal) this.heal(a,fx.heal);
+    if (fx.burn && alive(d) && !d.burn && Math.random()<fx.burn) { d.burn=1; this.say(`${d.f.name} 화상! (멘탈 저하, 지속 피해)`,"dn"); }
+    if (fx.conf && alive(d) && !d.conf && Math.random()<fx.conf) { d.conf=3; this.say(`${d.f.name} 혼란!`,"dn"); }
+    if (fx.field) { this.fields=this.fields.filter(f=>f.label!==fx.field.label); this.fields.push({...fx.field}); this.say(`필드 효과: ${fx.field.label} (${fx.field.turns}턴)`,"b"); }
+  }
+  async special(kind,a,d,sk,fx){
+    const team=this.tm(a).filter(alive);
+    switch(kind){
+      case "miracle":
+        if (a.hp/a.max>.25) { this.say("아직 때가 아니다… 실패!"); return true; }
+        for (const k of ["atk","def","spd","mnt"]) this.stage(a,k,1); return true;
+      case "dynasty":
+        for (const u of team) { this.stage(u,"atk",u.f.rarity==="legend"||u.f.rarity==="mythic"?2:1); this.stage(u,"def",1); } return true;
+      case "guard": a.guard=2; this.say(`${a.f.name} 2턴간 받는 피해 -30%!`,"up"); return true;
+      case "gull": { const home=this.park.team==="롯데"; for (const u of team) this.stage(u,"atk",home?2:1); return true; }
+      case "cheer": { const home=this.park.team==="롯데"; this.stage(d,"mnt",home?-3:-1); return true; }
+      case "critteam": for (const u of team) u.critTeam=3; this.say("아군 전원 3턴간 급소율 UP!","up"); return true;
+      case "endure": a.endure=true; this.say(`${a.f.name}은(는) 끝까지 버틸 태세!`,"up"); return true;
+      case "nextcrit": a.nextcrit=true; this.say(`${a.f.name}의 다음 공격은 반드시 급소!`,"up"); return true;
+      case "randbuff": { const u=pick(team); const k=pick(["atk","def","spd","mnt"]); this.stage(u,k,2); return true; }
+      case "grow":
+        if (a.grown) { this.say("이미 성장했다!"); return true; }
+        a.grown=true; for (const k of ["atk","def","spd"]) this.stage(a,k,1); return true;
+      case "stack": // 연속 사용 시 위력 증가 → 데미지 스킬로 처리
+        return false;
+    }
+    return false;
+  }
+  damage(a,d,sk,fx){
+    let power=sk.power;
+    if (fx.pw) power*=fx.pw(a,d,this,sk);
+    a.stack = a._prev===sk.id ? a.stack+1 : 0; a._prev = sk.id;
+    if (sk.id==="두산_5"||sk.id==="롯데_4") power += 10*Math.min(a.stack,3);
+    if (sk.id==="한화_1") power=sk.power;
+    const pierce = fx.pierce||0;
+    const A=a.f.atk*stageMult(a.st.atk)*(a.burn?.85:1);
+    const D=d.f.def*stageMult(d.st.def)*(1-pierce);
+    let m=(power*A/D)*0.45+4;
+    let tm = sk.team ? typeMult(sk.team,d.f.type) : 1;
+    const ignore = fx.ignoreField;
+    if (!ignore && this.inverted() && tm!==1) tm = tm>1?0.5:2;
+    if (sk.id==="NC_5") { const best=Math.max(...TEAMS.map(t=>typeMult(t,d.f.type))); tm=Math.max(tm,best>1?best:1); }
+    if (fx.seBonus && tm>1) m*=fx.seBonus;
+    m*=tm;
+    if (a.f.type && a.f.type===sk.team) m*=1.25;
+    if (this.park.team===sk.team) m*=(fx.home||1.2);
+    if (!ignore) for (const f of this.fields) {
+      if (f.kind==="all" && sk.power>=55) m*=1+f.pct;
+      if (f.kind==="type" && f.team===sk.team) m*=1+f.pct;
+    }
+    if (this.park.mod==="big" && sk.power>=85) m*=.9;
+    if (this.park.mod==="small" && sk.power>=85) m*=1.1;
+    if (fx.bigPen && this.park.mod==="big") m*=.8;
+    if (d.guard>0) m*=.7;
+    let cc = .0625 + (fx.crit||0) + a.st.mnt*.02 + (a.critTeam>0?.25:0);
+    let crit = a.nextcrit || Math.random()<cc; if (a.nextcrit) a.nextcrit=false;
+    if (crit) m*=1.5;
+    m*=rnd(.85,1);
+    let dmg=Math.max(1,Math.round(m));
+    if (dmg>=d.hp && d.endure && d.hp>1) { dmg=d.hp-1; d.endure=false; this.say(`${d.f.name}은(는) 간신히 버텼다!`,"up"); }
+    return {dmg,mult:tm,crit};
+  }
+  async endTurn(){
+    for (const side of [0,1]) for (const u of this.s[side]) {
+      if (!alive(u)) continue;
+      if (u.burn && this.cur(side)===u) { const dm=Math.max(1,Math.round(u.max/16)); u.hp=Math.max(0,u.hp-dm); this.say(`${u.f.name} 화상 피해 -${dm}`,"dn"); }
+      if (u.guard>0) u.guard--; if (u.critTeam>0) u.critTeam--;
+    }
+    this.fields.forEach(f=>f.turns--);
+    const gone=this.fields.filter(f=>f.turns<=0); gone.forEach(f=>this.say(`필드 효과 종료: ${f.label}`)); this.fields=this.fields.filter(f=>f.turns>0);
+    await this.handleFaint();
+    await this.pause(200);
+  }
+}
+
+/* ======================= 런 상태 ======================= */
+const G = { screen:"title", pool:[], demo:false, loading:false, err:"", team:[], draft:null, run:null, battle:null, locked:false, reward:null, best:+(localStorage.getItem("kbo-best")||0) };
+const STAGES = [
+  {name:"2군 구장", tag:"퓨처스", scale:.8, size:3},
+  {name:"제2구장", tag:"지방 원정", scale:.95, size:3},
+  {name:"홈 구장", tag:"결전", scale:1.1, size:3},
+];
+
+async function loadPool(){
+  G.loading=true; G.err=""; render();
+  try {
+    const [act, ret] = await Promise.all([fetchAll(1), fetchAll(0).catch(()=>[])]);
+    G.pool = [...act, ...ret].filter(p => p && p.name && (p.playerId!=null));
+    if (G.pool.length < 12) throw new Error("선수 데이터 부족");
+    G.demo=false;
+  } catch(e){
+    G.pool = demoPlayers(); G.demo=true; G.err = String(e.message||e);
+  }
+  G.fighters = new Map();
+  G.loading=false;
+}
+const fighterOf = p => { const id=String(p.playerId); if(!G.fighters.has(id)) G.fighters.set(id,toFighter(p)); return G.fighters.get(id); };
+function rollRarity(){ const t=Object.values(RARITY).reduce((s,r)=>s+r.w,0); let x=Math.random()*t; for (const k in RARITY){ x-=RARITY[k].w; if (x<=0) return k; } return "common"; }
+function candidates(n, teamFilter, exclude=new Set()){
+  const all = G.pool.filter(p => !exclude.has(String(p.playerId)) && (!teamFilter || teamOf(p.team)===teamFilter));
+  const byR = {common:[],star:[],legend:[],mythic:[]};
+  all.forEach(p => byR[fighterOf(p).rarity].push(p));
+  const out=[];
+  for (let i=0;i<n*8 && out.length<n;i++){
+    let r=rollRarity(); let list=byR[r].length?byR[r]:byR.common.length?byR.common:all;
+    if (!list.length) break;
+    const p=pick(list); if (!out.includes(p)) out.push(p);
+  }
+  return out;
+}
+
+/* ======================= 렌더 ======================= */
+function playerImg(f){ return f.photo ? `<img class="ph" src="${esc(f.photo)}" alt="" referrerpolicy="no-referrer" onerror="this.style.display='none'">` : `<div class="ph empty">⚾</div>`; }
+function statsHtml(f){ return `<div class="stats"><span>HP<b>${f.hp}</b></span><span>타격<b>${f.atk}</b></span><span>수비<b>${f.def}</b></span><span>주력<b>${f.spd}</b></span><span>멘탈<b>${f.mnt}</b></span></div>`; }
+function skillLine(s){ return `<small>${s.team?esc(s.team)+" · ":""}${esc(s.category)}${s.power?` · 위력 ${s.power}`:""}</small>`; }
+function fighterCard(f, extra="", cls=""){
+  return `<div class="card r-${f.rarity} ${cls}" ${extra}>
+    <div class="row" style="flex-wrap:nowrap">${playerImg(f)}<div style="min-width:0"><b>${esc(f.name)}</b>${f.number!=null?` <span class="dim">#${esc(f.number)}</span>`:""}<br>${badge(f.type)} <span class="dim">${esc(f.pos||"?")}</span><br><span class="rar-${f.rarity}" style="font-size:12px;font-weight:700">${RARITY[f.rarity].name}</span></div></div>
+    ${statsHtml(f)}
+    <div class="dim" style="font-size:12px">${f.skills.slice(1).map(s=>esc(s.name)).join(" · ")||"기본기만 보유"}</div></div>`;
+}
+function hpBar(u){ const p=u.hp/u.max*100; return `<div class="bar"><i class="${p<25?"low":p<55?"mid":""}" style="width:${p}%"></i></div>`; }
+
+function render(){
+  const fn = {title:rTitle, draft:rDraft, map:rMap, battle:rBattle, reward:rReward, end:rEnd}[G.screen];
+  $app.innerHTML = fn();
+}
+function rTitle(){
+  return `<div class="title"><h1>⚾ 크보로그</h1><p class="dim">KBO 선수들로 떠나는 구장 순례 로그라이크<br>팀 = 타입 · 구장 = 바이옴 · 선수 = 몬스터</p>
+  <p>${G.best?`최고 기록: ${G.best}구장 클리어`:""}</p>
+  <button class="primary" style="font-size:18px;padding:12px 28px" onclick="startRun()" ${G.loading?"disabled":""}>${G.loading?"선수 불러오는 중…":"런 시작"}</button>
+  <p class="dim" style="margin-top:24px">데이터: bstats.officialgl.com</p></div>
+  <div class="panel"><b>상성표</b><div style="overflow:auto"><table style="border-collapse:collapse;font-size:12px;margin-top:6px"><tr><td></td>${TEAMS.map(t=>`<td style="padding:2px 4px;text-align:center">${esc(t)}</td>`).join("")}</tr>${TEAMS.map(a=>`<tr><td style="padding:2px 4px"><b>${esc(a)}</b></td>${TEAMS.map(d=>{const v=CHART[a][d];return `<td style="text-align:center;color:${v>1?"var(--good)":v<1?"var(--bad)":"var(--dim)"}">${v>1?"◎":v<1?"▽":"·"}</td>`}).join("")}</tr>`).join("")}</table></div><div class="dim">행=공격, 열=방어. ◎ 효과 굉장 / ▽ 별로</div></div>`;
+}
+async function startRun(){
+  if (!G.pool.length) await loadPool();
+  G.team=[]; G.draft={round:0, rerolls:2, filter:"", exclude:new Set()};
+  G.draft.cands = candidates(4, "", G.draft.exclude);
+  G.screen="draft"; render();
+}
+function rDraft(){
+  const d=G.draft;
+  return `<h2>선수 영입 (${d.round+1}/3)</h2>
+  ${G.demo?`<div class="panel" style="border-color:var(--bad)">⚠ API 연결 실패 — 데모 선수로 진행 중 <span class="dim">(${esc(G.err)})</span></div>`:""}
+  <div class="row" style="margin:8px 0"><span class="dim">팀 필터</span><select onchange="draftFilter(this.value)"><option value="">전체</option>${TEAMS.map(t=>`<option ${d.filter===t?"selected":""}>${esc(t)}</option>`).join("")}</select>
+  <button onclick="draftReroll()" ${d.rerolls?"":"disabled"}>🔄 새로고침 (${d.rerolls})</button></div>
+  <div class="row dim" style="margin-bottom:8px">내 팀: ${G.team.map(f=>esc(f.name)).join(", ")||"-"}</div>
+  <div class="grid">${d.cands.map((p,i)=>fighterCard(fighterOf(p), `onclick="draftPick(${i})" style="cursor:pointer"`)).join("")}</div>`;
+}
+function draftFilter(v){ const d=G.draft; d.filter=v; d.cands=candidates(4,v,d.exclude); render(); }
+function draftReroll(){ const d=G.draft; if(!d.rerolls) return; d.rerolls--; d.cands=candidates(4,d.filter,d.exclude); render(); }
+function draftPick(i){
+  const d=G.draft, p=d.cands[i], f=structuredClone(fighterOf(p));
+  d.exclude.add(String(p.playerId));
+  G.team.push(f); d.round++;
+  if (d.round>=3){ G.run={stage:0, units:G.team.map(f=>mkUnit(f))}; G.screen="map"; }
+  else d.cands=candidates(4,d.filter,d.exclude);
+  render();
+}
+
+function makePark(stageIdx){
+  const team = pick(TEAMS), st=STAGES[stageIdx];
+  const name = stageIdx===0 ? `${team} 2군 퓨처스` : stageIdx===1 ? (SECOND_PARK[team] ? `${SECOND_PARK[team]} (제2구장·${team})` : `${team} 제2구장`) : MAIN_PARK[team];
+  return {team, name, mod: stageIdx===1 ? undefined : PARK_MOD[team], stage:st};
+}
+function rMap(){
+  const r=G.run;
+  if (!r.park) r.park=makePark(r.stage);
+  const p=r.park;
+  return `<h2>${r.stage+1}/3 · ${esc(STAGES[r.stage].name)}</h2>
+  <div class="panel"><div class="row"><b>${esc(p.name)}</b> ${badge(p.team)}</div>
+  <div class="dim">홈 타입 스킬 위력 +20% · 상대: ${esc(p.team)} 소속${p.mod?` · ${MOD_TXT[p.mod]}`:""}</div></div>
+  <h3 style="margin:8px 0">내 팀</h3>
+  <div class="grid">${r.units.map(u=>`<div class="card r-${u.f.rarity}"><b>${esc(u.f.name)}</b> ${badge(u.f.type)}<div class="bar"><i style="width:${u.hp/u.max*100}%"></i></div><span class="dim">HP ${u.hp}/${u.max}</span><div class="dim" style="font-size:12px">${u.sk.map(s=>esc(s.name)).join(" · ")}</div></div>`).join("")}</div>
+  <div class="row" style="margin-top:12px"><button class="primary" onclick="startBattle()">경기 시작 ▶</button></div>`;
+}
+function makeEnemy(park, stageIdx){
+  const st=STAGES[stageIdx];
+  let pool = G.pool.filter(p => p.active!==false && teamOf(p.team)===park.team);
+  let fs = pool.map(fighterOf);
+  if (stageIdx===2) fs.sort((a,b)=>(b.atk+b.def)-(a.atk+a.def)), fs=fs.slice(0,Math.max(6,3));
+  fs = shuffle(fs).slice(0,3);
+  if (fs.length<3) fs = fs.concat(shuffle(G.pool.filter(p=>p.active!==false).map(fighterOf)).slice(0,3-fs.length));
+  return fs.map(f=>mkUnit(structuredClone(f), st.scale));
+}
+function startBattle(){
+  const r=G.run;
+  const ui={ render:()=>{ if (G.screen==="battle") render(); }, hit:(side)=>{ G.hitSide=side; } };
+  G.battle=new Battle(r.units, makeEnemy(r.park,r.stage), r.park, ui);
+  G.battle.say(`${r.park.name} — 플레이볼!`,"b"); G.screen="battle"; G.locked=false; render();
+}
+function rBattle(){
+  const B=G.battle, me=B.cur(0), en=B.cur(1), hs=G.hitSide; G.hitSide=null;
+  const pBar = (u,side)=>`<div class="panel fighter ${hs===side?"hit":""}">${playerImg(u.f)}<div class="info"><b>${esc(u.f.name)}</b> ${badge(u.f.type)}
+    <div class="dim">${esc(u.f.pos)}${u.burn?" 🔥화상":""}${u.conf>0?" 💫혼란":""}${u.guard>0?" 🛡":""}</div>${hpBar(u)}<span class="dim">${u.hp}/${u.max}</span>
+    <div class="chips">${Object.entries(u.st).filter(([,v])=>v).map(([k,v])=>`<span class="chip ${v>0?"up":"dn"}">${{atk:"타격",def:"수비",spd:"주력",mnt:"멘탈"}[k]}${v>0?"+":""}${v}</span>`).join("")}</div></div></div>`;
+  const bench = B.s[0].map((u,i)=>({u,i})).filter(({u,i})=>alive(u)&&i!==B.act[0]);
+  const forced = B.needSwitch;
+  const canAct = !G.locked && !B.over;
+  let controls="";
+  if (B.over) controls=`<div class="panel row"><b>${B.over==="win"?"🏆 승리!":"💀 패배…"}</b><button class="primary" onclick="afterBattle()">계속</button></div>`;
+  else if (forced) controls=`<div class="panel"><b>교체할 선수를 고르세요</b><div class="row" style="margin-top:6px">${bench.map(({u,i})=>`<button onclick="forceSwitch(${i})">${esc(u.f.name)} (${u.hp}/${u.max})</button>`).join("")}</div></div>`;
+  else controls=`<div class="skills">${me.sk.map((s,i)=>{
+      const ok=B.usable(me,s)&&canAct, mult=s.power>0&&s.team?typeMult(s.team,en.f.type):1;
+      const hint = s.power>0 ? (mult>1?`<span class="up">◎ 효과 굉장</span>`:mult<1?`<span class="dn">▽ 별로</span>`:"") : "";
+      return `<button class="sk" style="border-left-color:${COLOR[s.team]||"#888"}" ${ok?"":"disabled"} onclick="doSkill(${i})"><b>${esc(s.name)}</b>${skillLine(s)}<small>${esc(s.effect)}</small><small>${s.cur===null?"PP ∞":`PP ${s.cur}/${s.pp}`} ${hint}</small></button>`;
+    }).join("")}</div>
+    ${bench.length?`<div class="row" style="margin-top:8px"><span class="dim">교체:</span>${bench.map(({u,i})=>`<button ${canAct?"":"disabled"} onclick="doSwitch(${i})">${esc(u.f.name)} (${u.hp}/${u.max})</button>`).join("")}</div>`:""}`;
+  const fields = B.fields.map(f=>`${f.label} ${f.turns}T`).join(" · ");
+  return `<div class="row dim"><b style="color:var(--txt)">${esc(B.park.name)}</b>${B.park.mod?` · ${MOD_TXT[B.park.mod]}`:""} · 홈타입 ${esc(B.park.team)}</div>
+  <div class="fieldbar">${fields?"🌀 "+esc(fields):"&nbsp;"}</div>
+  <div class="arena">${pBar(en,1)}${pBar(me,0)}</div>
+  <div class="dim" style="margin:4px 0">남은 선수 — 적 ${B.s[1].filter(alive).length} / 아군 ${B.s[0].filter(alive).length}</div>
+  <div class="log" id="log">${B.log.slice(-40).map(l=>`<div class="${l.cls}">${esc(l.m)}</div>`).join("")}</div>
+  <div style="margin-top:10px">${controls}</div>`;
+}
+function scrollLog(){ const l=document.getElementById("log"); if(l) l.scrollTop=l.scrollHeight; }
+const _render = render; render = function(){ _render(); scrollLog(); };
+
+async function doSkill(i){ if (G.locked||G.battle.over) return; G.locked=true; await G.battle.playTurn({type:"skill",i}); G.locked=false; render(); }
+async function doSwitch(i){ if (G.locked||G.battle.over) return; G.locked=true; await G.battle.playTurn({type:"switch",i}); G.locked=false; render(); }
+function forceSwitch(i){ const B=G.battle; B.act[0]=i; B.needSwitch=false; B.say(`아군: ${B.cur(0).f.name} 등판!`,"b"); }
+
+function afterBattle(){
+  const B=G.battle, r=G.run;
+  if (B.over==="lose"){ G.screen="end"; G.won=false; render(); return; }
+  G.best=Math.max(G.best,r.stage+1); localStorage.setItem("kbo-best",G.best);
+  r.units.forEach(u=>{ if(alive(u)){ u.hp=Math.min(u.max,u.hp+Math.round(u.max*.3)); } });
+  if (r.stage>=STAGES.length-1){ G.screen="end"; G.won=true; render(); return; }
+  G.reward = makeRewards(); G.screen="reward"; render();
+}
+function makeRewards(){
+  const out=[];
+  const usable = SKILLS.filter(s=>true);
+  for (let i=0;i<2;i++) out.push({kind:"skill", sk:pick(usable)});
+  out.push(pick([{kind:"heal"},{kind:"boost"}]));
+  return out;
+}
+function rReward(){
+  const R=G.reward;
+  if (R.step==="target") return rTarget();
+  return `<h2>보상 선택</h2><p class="dim">전투 후 생존 선수 HP 30% 회복됨</p>
+  <div class="grid">${R.map((o,i)=>`<div class="card" style="cursor:pointer" onclick="pickReward(${i})">${
+    o.kind==="skill"?`<b>스킬: ${esc(o.sk.name)}</b>${badge(o.sk.team)}${skillLine(o.sk)}<small class="dim">${esc(o.sk.effect)}</small><small class="dim">요구 포지션: ${esc(o.sk.position)} · PP ${o.sk.pp}</small>`
+    : o.kind==="heal"?`<b>🩹 전원 완전 회복</b><small class="dim">HP·PP 전부 회복</small>`
+    : `<b>💪 훈련</b><small class="dim">선수 1명 전 스탯 +10%</small>`}</div>`).join("")}</div>`;
+}
+function pickReward(i){
+  const o=G.reward[i];
+  if (o.kind==="heal"){ G.run.units.forEach(u=>{u.hp=u.max; u.sk.forEach(s=>{s.cur=s.pp});}); return nextStage(); }
+  G.reward={step:"target", o, picked:null}; render();
+}
+function rTarget(){
+  const R=G.reward, o=R.o;
+  if (o.kind==="skill" && R.picked!=null){
+    const u=G.run.units[R.picked];
+    return `<h2>${esc(u.f.name)} — 교체할 스킬 선택</h2><div class="grid">${u.sk.slice(1).map((s,i)=>`<div class="card" style="cursor:pointer" onclick="replaceSkill(${i+1})"><b>${esc(s.name)}</b>${skillLine(s)}<small class="dim">${esc(s.effect)}</small></div>`).join("")}</div>
+    <div class="row" style="margin-top:8px"><button onclick="nextStage()">포기</button></div>`;
+  }
+  return `<h2>${o.kind==="skill"?`「${esc(o.sk.name)}」를 배울 선수`:"훈련시킬 선수"}</h2><div class="grid">${G.run.units.map((u,i)=>{
+    const ok = o.kind!=="skill" || canUse(o.sk,u.f);
+    return `<div class="card" style="${ok?"cursor:pointer":"opacity:.4"}" ${ok?`onclick="pickTarget(${i})"`:""}><b>${esc(u.f.name)}</b> ${badge(u.f.type)}<span class="dim">${esc(u.f.pos)}${ok?"":" · 습득 불가(포지션)"}</span></div>`;}).join("")}</div>`;
+}
+function pickTarget(i){
+  const R=G.reward, o=R.o, u=G.run.units[i];
+  if (o.kind==="boost"){ const f=u.f; for (const k of ["atk","def","spd","mnt"]) f[k]=Math.round(f[k]*1.1); const oldMax=u.max; u.max=Math.round(u.max*1.1); u.hp+=u.max-oldMax; return nextStage(); }
+  R.picked=i; render();
+}
+function replaceSkill(slot){ const u=G.run.units[G.reward.picked]; u.sk[slot]={...G.reward.o.sk,cur:G.reward.o.sk.pp}; nextStage(); }
+function nextStage(){ G.run.stage++; G.run.park=null; G.screen="map"; G.reward=null; render(); }
+function rEnd(){
+  return `<div class="title"><h1>${G.won?"🏆 우승!":"💀 시즌 종료"}</h1><p class="dim">${G.won?"모든 구장을 정복했습니다.":`${G.run.stage}개 구장 클리어`}</p>
+  <div class="grid" style="text-align:left">${G.run.units.map(u=>fighterCard(u.f)).join("")}</div>
+  <p><button class="primary" onclick="startRun()">다시 도전</button> <button onclick="G.screen='title';render()">타이틀</button></p></div>`;
+}
+
+render();
+loadPool().then(render);
+</script>
+</body>
+</html>
