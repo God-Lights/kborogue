@@ -498,5 +498,49 @@
   "pp": 10,
   "effect": "사용 선수 경험치 +20%",
   "position": "전체"
+ },
+ {
+  "id": "키움_6",
+  "name": "160km 강속구",
+  "team": "키움",
+  "category": "투수",
+  "power": 95,
+  "pp": 10,
+  "effect": "구속이 곧 위력. 급소율 +20%",
+  "position": "선발",
+  "owner": "안우진"
+ },
+ {
+  "id": "키움_7",
+  "name": "하드 슬라이더",
+  "team": "키움",
+  "category": "투수",
+  "power": 75,
+  "pp": 15,
+  "effect": "상대 타격 -1",
+  "position": "선발",
+  "owner": "안우진"
+ },
+ {
+  "id": "키움_8",
+  "name": "너클 커브",
+  "team": "키움",
+  "category": "투수",
+  "power": 65,
+  "pp": 15,
+  "effect": "상대 혼란 25%",
+  "position": "선발",
+  "owner": "안우진"
+ },
+ {
+  "id": "키움_9",
+  "name": "강철 멘탈",
+  "team": "키움",
+  "category": "보조",
+  "power": 0,
+  "pp": 10,
+  "effect": "자신의 멘탈 +2, 수비 +1",
+  "position": "선발",
+  "owner": "안우진"
  }
 ]

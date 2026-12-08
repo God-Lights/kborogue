@@ -58,6 +58,7 @@ select{font:inherit;background:var(--panel2);color:var(--txt);border:1px solid v
 /* ======================= 데이터 ======================= */
 const DATA = window.KBO_DATA;
 const TEAMS = DATA.teams, CHART = DATA.chart, SKILLS = DATA.skills;
+const GENERIC = SKILLS.filter(s => !s.owner); // 전용 스킬 제외 (일반 습득/자동 배정용)
 const SK_BY_ID = Object.fromEntries(SKILLS.map(s => [s.id, s]));
 const COLOR = {두산:"#1a1748",LG:"#c30452",SSG:"#ce0e2d",KIA:"#ea0029",삼성:"#074ca1",롯데:"#041e42",한화:"#f37321",NC:"#315288",KT:"#b0b3b8",키움:"#820024","무속성":"#556"};
 const MAIN_PARK = {두산:"잠실",LG:"잠실",SSG:"인천 SSG랜더스필드",KIA:"광주 챔피언스필드",삼성:"대구 라이온즈파크",롯데:"사직",한화:"대전 볼파크",NC:"창원 NC파크",KT:"수원 KT위즈파크",키움:"고척 스카이돔"};
@@ -106,16 +107,16 @@ const canUse = (sk, f) => sk.position==="전체" || sk.position===f.pg || (sk.po
 function toFighter(p){
   const pg = posGroup(p.pos), type = teamOf(p.team), rar = RARITY[p.rarity] ? p.rarity : "common";
   const f = {id:String(p.id), name:p.name||"무명", team:p.team||"무소속", type, pos:p.pos||"", pg,
-    photo:p.photo||"", number:p.number, rarity:rar,
+    photo:p.photo||"", number:p.number, desc:p.desc||"", rarity:rar,
     atk:p.atk??60, def:p.def??60, spd:p.spd??60, mnt:p.mnt??60, hp:p.hp??150};
   f.skills = Array.isArray(p.skills) && p.skills.length
-    ? [BASIC(f), ...p.skills.map(id=>SK_BY_ID[id]).filter(Boolean).map(s=>({...s,cur:s.pp}))]
+    ? (p.skills.length>=4 ? [] : [BASIC(f)]).concat(p.skills.map(id=>SK_BY_ID[id]).filter(Boolean).map(s=>({...s,cur:s.pp})))
     : starterSkills(f);
   return f;
 }
 const BASIC = f => ({id:"basic", name: f.pg==="선발" ? "기본 투구" : "기본 타격", team:"", category: f.pg==="선발"?"투구":"타격", power:42, pp:null, effect:"무속성 기본기", position:"전체"});
 function starterSkills(f){
-  const pool = SKILLS.filter(s => s.team===f.type && canUse(s,f));
+  const pool = GENERIC.filter(s => s.team===f.type && canUse(s,f));
   const dmg = shuffle(pool.filter(s => s.power>0)), sup = shuffle(pool.filter(s => s.power===0));
   const chosen = [];
   if (dmg.length) chosen.push(dmg.pop());
@@ -178,6 +179,10 @@ const FX = {
  "키움_3":{ignoreField:1},
  "키움_4":{usable:u=>u.f.rarity==="common"},
  "키움_5":{team:{mnt:1}},
+ "키움_6":{crit:.2},
+ "키움_7":{foe:{atk:-1}},
+ "키움_8":{conf:.25},
+ "키움_9":{self:{mnt:2,def:1}},
 };
 const fxOf = sk => FX[sk.id] || {};
 
@@ -412,7 +417,8 @@ function fighterCard(f, extra="", cls=""){
   return `<div class="card r-${f.rarity} ${cls}" ${extra}>
     <div class="row" style="flex-wrap:nowrap">${playerImg(f)}<div style="min-width:0"><b>${esc(f.name)}</b>${f.number!=null?` <span class="dim">#${esc(f.number)}</span>`:""}<br>${badge(f.type)} <span class="dim">${esc(f.pos||"?")}</span><br><span class="rar-${f.rarity}" style="font-size:12px;font-weight:700">${RARITY[f.rarity].name}</span></div></div>
     ${statsHtml(f)}
-    <div class="dim" style="font-size:12px">${f.skills.slice(1).map(s=>esc(s.name)).join(" · ")||"기본기만 보유"}</div></div>`;
+    ${f.desc?`<div class="dim" style="font-size:12px">${esc(f.desc)}</div>`:""}
+    <div class="dim" style="font-size:12px">${f.skills.filter(s=>s.id!=="basic").map(s=>esc(s.name)).join(" · ")||"기본기만 보유"}</div></div>`;
 }
 function hpBar(u){ const p=u.hp/u.max*100; return `<div class="bar"><i class="${p<25?"low":p<55?"mid":""}" style="width:${p}%"></i></div>`; }
 
@@ -565,8 +571,8 @@ function afterBattle(){
 function lvUp(u){ u.lv=(u.lv||1)+1; for (const k of ["atk","def","spd","mnt"]) u.f[k]=Math.round(u.f[k]*1.04); const om=u.max; u.max=Math.round(u.max*1.04); u.hp+=u.max-om; }
 function makeRewards(){ // 회복은 언제나 포함
   const out=[{kind:"heal"}];
-  out.push({kind:"skill", sk:pick(SKILLS)});
-  out.push(Math.random()<.5 ? {kind:"skill", sk:pick(SKILLS)} : {kind:"boost"});
+  out.push({kind:"skill", sk:pick(GENERIC)});
+  out.push(Math.random()<.5 ? {kind:"skill", sk:pick(GENERIC)} : {kind:"boost"});
   return out;
 }
 function rReward(){
@@ -587,7 +593,7 @@ function rTarget(){
   const R=G.reward, o=R.o;
   if (o.kind==="skill" && R.picked!=null){
     const u=G.run.units[R.picked];
-    return `<h2>${esc(u.f.name)} — 교체할 스킬 선택</h2><div class="grid">${u.sk.slice(1).map((s,i)=>`<div class="card" style="cursor:pointer" onclick="replaceSkill(${i+1})"><b>${esc(s.name)}</b>${skillLine(s)}<small class="dim">${esc(s.effect)}</small></div>`).join("")}</div>
+    return `<h2>${esc(u.f.name)} — 교체할 스킬 선택</h2><div class="grid">${u.sk.map((s,i)=>({s,i})).filter(x=>x.s.id!=="basic").map(({s,i})=>`<div class="card" style="cursor:pointer" onclick="replaceSkill(${i})"><b>${esc(s.name)}</b>${skillLine(s)}<small class="dim">${esc(s.effect)}</small></div>`).join("")}</div>
     <div class="row" style="margin-top:8px"><button onclick="nextStage()">포기</button></div>`;
   }
   return `<h2>${o.kind==="skill"?`「${esc(o.sk.name)}」를 배울 선수`:"훈련시킬 선수"}</h2><div class="grid">${G.run.units.map((u,i)=>{

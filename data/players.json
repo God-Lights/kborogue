@@ -1,1 +1,23 @@
-[]
+[
+ {
+  "id": "kiwoom-anwoojin",
+  "name": "안우진",
+  "team": "키움",
+  "pos": "투수",
+  "number": 11,
+  "rarity": "star",
+  "hp": 195,
+  "atk": 98,
+  "def": 62,
+  "spd": 60,
+  "mnt": 96,
+  "photo": "assets/players/an-woojin.webp",
+  "desc": "압도적 구속과 스태미너의 완성형 파이어볼러. 강철 멘탈.",
+  "skills": [
+   "키움_6",
+   "키움_7",
+   "키움_8",
+   "키움_9"
+  ]
+ }
+]
