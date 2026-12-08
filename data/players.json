@@ -106,5 +106,89 @@
    "키움_24",
    "키움_25"
   ]
+ },
+ {
+  "id": "kt-ahnhyeonmin",
+  "name": "안현민",
+  "team": "KT",
+  "role": "active",
+  "pos": "외야수",
+  "rarity": "star",
+  "hp": 175,
+  "atk": 92,
+  "def": 62,
+  "spd": 66,
+  "mnt": 72,
+  "photo": "assets/players/ahn-hyeonmin.webp",
+  "desc": "괴물 같은 타격으로 리그를 놀라게 한 KT의 거포 외야수.",
+  "skills": [
+   "KT_6",
+   "KT_7",
+   "KT_8",
+   "KT_9"
+  ]
+ },
+ {
+  "id": "kt-koyeongpyo",
+  "name": "고영표",
+  "team": "KT",
+  "role": "active",
+  "pos": "투수",
+  "rarity": "star",
+  "hp": 185,
+  "atk": 74,
+  "def": 70,
+  "spd": 50,
+  "mnt": 90,
+  "photo": "assets/players/ko-yeongpyo.webp",
+  "desc": "언더핸드 체인지업과 정교한 제구의 이닝이터.",
+  "skills": [
+   "KT_10",
+   "KT_11",
+   "KT_12",
+   "KT_13"
+  ]
+ },
+ {
+  "id": "kt-parkyeonghyeon",
+  "name": "박영현",
+  "team": "KT",
+  "role": "active",
+  "pos": "투수",
+  "rarity": "star",
+  "hp": 150,
+  "atk": 86,
+  "def": 55,
+  "spd": 62,
+  "mnt": 78,
+  "photo": "assets/players/park-yeonghyeon.webp",
+  "desc": "강속구로 경기를 끝내는 KT의 마무리 투수.",
+  "skills": [
+   "KT_14",
+   "KT_15",
+   "KT_16",
+   "KT_17"
+  ]
+ },
+ {
+  "id": "kt-hilliard",
+  "name": "힐리어드",
+  "team": "KT",
+  "role": "foreign",
+  "pos": "외야수",
+  "rarity": "common",
+  "hp": 180,
+  "atk": 90,
+  "def": 60,
+  "spd": 74,
+  "mnt": 55,
+  "photo": "assets/players/hilliard.webp",
+  "desc": "빠른 발과 장타를 겸비한 장신 외야수 용병.",
+  "skills": [
+   "KT_18",
+   "KT_19",
+   "KT_20",
+   "KT_21"
+  ]
  }
 ]

@@ -97,7 +97,7 @@ const DATA = window.KBO_DATA;
 const TEAMS = DATA.teams, CHART = DATA.chart, SKILLS = DATA.skills;
 const GENERIC = SKILLS.filter(s => !s.owner); // 전용 스킬 제외 (일반 습득/자동 배정용)
 const SK_BY_ID = Object.fromEntries(SKILLS.map(s => [s.id, s]));
-const COLOR = {두산:"#1a1748",LG:"#c30452",SSG:"#ce0e2d",KIA:"#ea0029",삼성:"#074ca1",롯데:"#041e42",한화:"#f37321",NC:"#315288",KT:"#b0b3b8",키움:"#820024","무속성":"#556"};
+const COLOR = {두산:"#1a1748",LG:"#c30452",SSG:"#ce0e2d",KIA:"#ea0029",삼성:"#074ca1",롯데:"#041e42",한화:"#f37321",NC:"#315288",KT:"#1a1a1d",키움:"#820024","무속성":"#556"};
 const MAIN_PARK = {두산:"잠실",LG:"잠실",SSG:"인천 SSG랜더스필드",KIA:"광주 챔피언스필드",삼성:"대구 라이온즈파크",롯데:"사직",한화:"대전 볼파크",NC:"창원 NC파크",KT:"수원 KT위즈파크",키움:"고척 스카이돔"};
 const SECOND_PARK = {롯데:"울산 문수",한화:"청주",삼성:"포항",KIA:"군산"};
 const PARK_MOD = {두산:"big",LG:"big",키움:"dome",SSG:"small"};
@@ -214,6 +214,22 @@ const FX = {
  "KT_3":{field:{kind:"invert",turns:3,label:"수원 요술(상성 반전)"}},
  "KT_4":{prio:1, always:1},
  "KT_5":{pw:()=>rnd(.5,2.5)},
+ "KT_6":{acc:.9,crit:.2},
+ "KT_7":{pierce:.15},
+ "KT_8":{self:{atk:1,mnt:1}},
+ "KT_9":{prio:1},
+ "KT_10":{always:1,foe:{atk:-1},conf:.3},
+ "KT_11":{always:1,crit:.1},
+ "KT_12":{foe:{spd:-1}},
+ "KT_13":{self:{mnt:2,def:1}},
+ "KT_14":{prio:1,crit:.2},
+ "KT_15":{crit:.1},
+ "KT_16":{foe:{mnt:-2}},
+ "KT_17":{heal:.25},
+ "KT_18":{acc:.85,crit:.2},
+ "KT_19":{prio:1,always:1},
+ "KT_20":{self:{atk:2,mnt:-1}},
+ "KT_21":{team:{def:1}},
  "키움_1":{pw:(a)=>a.f.rarity==="common"?1.3:a.f.rarity==="star"?1.1:1},
  "키움_2":{special:"grow"},
  "키움_3":{ignoreField:1},
