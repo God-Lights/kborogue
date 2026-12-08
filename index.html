@@ -72,6 +72,17 @@ const RARITY = { // 희귀도 규칙 — 여기만 고치면 됨
   mythic:{name:"신화(은퇴 레전드)",mult:1.4,w:3},
 };
 
+const GRADES = { // 계약서 등급: 합의액 배율, 파기 확률, 가격
+  normal:{name:"일반 계약서",price:80,disc:1,breach:.20,icon:"📄"},
+  pro:{name:"프로 계약서",price:200,disc:.75,breach:.10,icon:"📋"},
+  master:{name:"마스터 계약서",price:500,disc:.5,breach:.03,icon:"📜"},
+};
+const BASE_DEMAND = {common:90,star:200,legend:380,mythic:650};
+const OFFERS = [{r:.8,t:"낮게"},{r:1,t:"적정"},{r:1.3,t:"높게"}];
+const demandOf = (u,grade) => Math.max(10, Math.round(BASE_DEMAND[u.f.rarity]*(0.55+0.45*u.hp/u.max)*GRADES[grade].disc/5)*5);
+const offerProb = ratio => clamp(0.5+(ratio-1)*1.3,.05,.95);
+const MAX_ROSTER = 6;
+
 /* ======================= 유틸 ======================= */
 const $app = document.getElementById("app");
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -220,7 +231,7 @@ const fxOf = sk => FX[sk.id] || {};
 
 /* ======================= 전투 엔진 ======================= */
 const SIDE = ["아군","적"];
-const mkUnit = (f, scale=1) => ({f, max:Math.round(f.hp*scale), hp:Math.round(f.hp*scale), sk:f.skills.map(s=>({...s})), scale, enemy:false});
+const mkUnit = (f, scale=1) => ({lv:1, f, max:Math.round(f.hp*scale), hp:Math.round(f.hp*scale), sk:f.skills.map(s=>({...s})), scale, enemy:false});
 function resetBattleState(u){ u.st={atk:0,def:0,spd:0,mnt:0}; u.burn=0; u.conf=0; u.guard=0; u.endure=false; u.announced=!alive(u); u.critTeam=0; u.nextcrit=false; u.stack=0; u.grown=false; u.lastUsed=null; }
 const alive = u => u.hp > 0;
 const effSpd = u => u.f.spd * stageMult(u.st.spd) * (u.burn?0.9:1);
@@ -231,7 +242,7 @@ class Battle {
     this.s.forEach((side,i)=>side.forEach(u=>{u.enemy=i===1; resetBattleState(u);}));
     this.act[0] = Math.max(0, player.findIndex(alive)); this.act[1]=0;
   }
-  cur(i){ return this.s[i][this.act[i]]; }
+  cur(i){ return this.s[i][this.act[i]] ?? this.gone; }
   say(m,cls=""){ this.log.push({m,cls}); this.ui.render(); }
   inverted(){ return this.fields.some(f=>f.kind==="invert"); }
   async pause(ms=520){ this.ui.render(); await sleep(ms); }
@@ -249,7 +260,7 @@ class Battle {
   async playTurn(playerAction){ // {type:'skill',i} | {type:'switch',i}
     this.turn++;
     const enemyAct = {type:"skill", i:this.cur(1).sk.indexOf(this.chooseEnemy())};
-    const acts = [{side:0,...playerAction},{side:1,...enemyAct}];
+    const acts = playerAction.type==="none" ? [{side:1,...enemyAct}] : [{side:0,...playerAction},{side:1,...enemyAct}];
     // 교체 먼저
     for (const a of acts) if (a.type==="switch") { await this.doSwitch(a.side,a.i); }
     const skills = acts.filter(a=>a.type==="skill").map(a=>{const u=this.cur(a.side); return {...a, u, sk:u.sk[a.i], pr:fxOf(u.sk[a.i]).prio||0, sp:effSpd(u)+Math.random()};});
@@ -262,6 +273,16 @@ class Battle {
     }
     if (!this.over) await this.endTurn();
     if (!this.over) this.ui.render();
+  }
+  signUnit(u){
+    const i=this.s[1].indexOf(u); if(i>=0) this.s[1].splice(i,1);
+    this.gone=u;
+    u.hp=Math.max(u.hp,Math.round(u.max*.5)); u.enemy=false; resetBattleState(u); u.lv=u.lv||1;
+    this.s[0].push(u);
+    const nx=this.s[1].findIndex(alive);
+    if (nx<0) this.over="win"; else this.act[1]=nx;
+    this.say(`✍ ${u.f.name} 영입 성공! 팀에 합류했다.`,"up");
+    if (nx>=0) this.say(`적: ${this.cur(1).f.name} 등판!`,"b");
   }
   async doSwitch(side,i){
     const u=this.s[side][i]; this.act[side]=i;
@@ -487,7 +508,7 @@ function draftPick(i){
   const d=G.draft, p=d.cands[i], f=structuredClone(fighterOf(p));
   d.exclude.add(String(p.playerId));
   G.team.push(f); d.round++;
-  if (d.round>=3){ G.run={stage:0, units:G.team.map(f=>mkUnit(f))}; G.screen="map"; }
+  if (d.round>=3){ G.run={stage:0, gold:300, papers:{normal:2,pro:0,master:0}, units:G.team.map(f=>mkUnit(f))}; G.screen="map"; }
   else d.cands=candidates(4,d.filter,d.exclude);
   render();
 }
@@ -505,9 +526,13 @@ function rMap(){
   <div class="panel"><div class="row"><b>${esc(p.name)}</b> ${badge(p.team)}</div>
   <div class="dim">홈 타입 스킬 위력 +20% · 상대: ${esc(p.team)} 소속${p.mod?` · ${MOD_TXT[p.mod]}`:""}</div></div>
   <h3 style="margin:8px 0">내 팀</h3>
-  <div class="grid">${r.units.map(u=>`<div class="card r-${u.f.rarity}"><b>${esc(u.f.name)}</b> ${badge(u.f.type)}<div class="bar"><i style="width:${u.hp/u.max*100}%"></i></div><span class="dim">HP ${u.hp}/${u.max}</span><div class="dim" style="font-size:12px">${u.sk.map(s=>esc(s.name)).join(" · ")}</div></div>`).join("")}</div>
+  <div class="grid">${r.units.map(u=>`<div class="card r-${u.f.rarity}"><b>${esc(u.f.name)}</b> <span class="dim">Lv${u.lv||1}</span> ${badge(u.f.type)} <span class="rar-${u.f.rarity}" style="font-size:12px">${RARITY[u.f.rarity].name}</span><div class="bar"><i style="width:${u.hp/u.max*100}%"></i></div><span class="dim">HP ${u.hp}/${u.max}</span><div class="dim" style="font-size:12px">${u.sk.map(s=>esc(s.name)).join(" · ")}</div></div>`).join("")}</div>
+  <h3 style="margin:12px 0 8px">🛒 계약서 상점 <span class="dim">· 소지금 ${r.gold}원</span></h3>
+  <div class="grid">${Object.entries(GRADES).map(([k,g])=>`<div class="card"><b>${g.icon} ${g.name}</b> <span class="dim">보유 ${r.papers[k]}</span><small class="dim">합의액 ×${g.disc} · 파기 확률 ${Math.round(g.breach*100)}% · 협상 3회</small><button ${r.gold>=g.price?"":"disabled"} onclick="buyPaper('${k}')">${g.price}원 구매</button></div>`).join("")}</div>
+  ${r.msg?`<div class="panel" style="margin-top:10px">${esc(r.msg)}</div>`:""}
   <div class="row" style="margin-top:12px"><button class="primary" onclick="startBattle()">경기 시작 ▶</button></div>`;
 }
+function buyPaper(k){ const r=G.run,g=GRADES[k]; if(r.gold<g.price) return; r.gold-=g.price; r.papers[k]++; render(); }
 function makeEnemy(park, stageIdx){
   const st=STAGES[stageIdx];
   let pool = G.pool.filter(p => p.active!==false && teamOf(p.team)===park.team);
@@ -525,20 +550,22 @@ function startBattle(){
 }
 function rBattle(){
   const B=G.battle, me=B.cur(0), en=B.cur(1), hs=G.hitSide; G.hitSide=null;
-  const pBar = (u,side)=>`<div class="panel fighter ${hs===side?"hit":""}">${playerImg(u.f)}<div class="info"><b>${esc(u.f.name)}</b> ${badge(u.f.type)}
+  const pBar = (u,side)=>`<div class="panel fighter ${hs===side?"hit":""}">${playerImg(u.f)}<div class="info"><b>${esc(u.f.name)}</b> <span class="dim">Lv${u.lv||1}</span> ${badge(u.f.type)}
     <div class="dim">${esc(u.f.pos)}${u.burn?" 🔥화상":""}${u.conf>0?" 💫혼란":""}${u.guard>0?" 🛡":""}</div>${hpBar(u)}<span class="dim">${u.hp}/${u.max}</span>
     <div class="chips">${Object.entries(u.st).filter(([,v])=>v).map(([k,v])=>`<span class="chip ${v>0?"up":"dn"}">${{atk:"타격",def:"수비",spd:"주력",mnt:"멘탈"}[k]}${v>0?"+":""}${v}</span>`).join("")}</div></div></div>`;
   const bench = B.s[0].map((u,i)=>({u,i})).filter(({u,i})=>alive(u)&&i!==B.act[0]);
-  const forced = B.needSwitch;
+  const forced = B.needSwitch, N=G.neg;
   const canAct = !G.locked && !B.over;
   let controls="";
-  if (B.over) controls=`<div class="panel row"><b>${B.over==="win"?"🏆 승리!":"💀 패배…"}</b><button class="primary" onclick="afterBattle()">계속</button></div>`;
+  if (N) controls=negHtml(N);
+  else if (B.over) controls=`<div class="panel row"><b>${B.over==="win"?"🏆 승리!":"💀 패배…"}</b><button class="primary" onclick="afterBattle()">계속</button></div>`;
   else if (forced) controls=`<div class="panel"><b>교체할 선수를 고르세요</b><div class="row" style="margin-top:6px">${bench.map(({u,i})=>`<button onclick="forceSwitch(${i})">${esc(u.f.name)} (${u.hp}/${u.max})</button>`).join("")}</div></div>`;
   else controls=`<div class="skills">${me.sk.map((s,i)=>{
       const ok=B.usable(me,s)&&canAct, mult=s.power>0&&s.team?typeMult(s.team,en.f.type):1;
       const hint = s.power>0 ? (mult>1?`<span class="up">◎ 효과 굉장</span>`:mult<1?`<span class="dn">▽ 별로</span>`:"") : "";
       return `<button class="sk" style="border-left-color:${COLOR[s.team]||"#888"}" ${ok?"":"disabled"} onclick="doSkill(${i})"><b>${esc(s.name)}</b>${skillLine(s)}<small>${esc(s.effect)}</small><small>${s.cur===null?"PP ∞":`PP ${s.cur}/${s.pp}`} ${hint}</small></button>`;
     }).join("")}</div>
+    <div class="row" style="margin-top:8px"><span class="dim">📜 계약 제안 (소지금 ${G.run.gold}원):</span>${Object.entries(GRADES).map(([k,g])=>`<button ${canAct&&G.run.papers[k]>0&&B.s[0].length<MAX_ROSTER?"":"disabled"} onclick="openContract('${k}')">${g.icon} ${g.name.replace(" 계약서","")} ×${G.run.papers[k]}</button>`).join("")}${B.s[0].length>=MAX_ROSTER?`<span class="dim">로스터 가득 참</span>`:""}</div>
     ${bench.length?`<div class="row" style="margin-top:8px"><span class="dim">교체:</span>${bench.map(({u,i})=>`<button ${canAct?"":"disabled"} onclick="doSwitch(${i})">${esc(u.f.name)} (${u.hp}/${u.max})</button>`).join("")}</div>`:""}`;
   const fields = B.fields.map(f=>`${f.label} ${f.turns}T`).join(" · ");
   return `<div class="row dim"><b style="color:var(--txt)">${esc(B.park.name)}</b>${B.park.mod?` · ${MOD_TXT[B.park.mod]}`:""} · 홈타입 ${esc(B.park.team)}</div>
@@ -547,6 +574,31 @@ function rBattle(){
   <div class="dim" style="margin:4px 0">남은 선수 — 적 ${B.s[1].filter(alive).length} / 아군 ${B.s[0].filter(alive).length}</div>
   <div class="log" id="log">${B.log.slice(-40).map(l=>`<div class="${l.cls}">${esc(l.m)}</div>`).join("")}</div>
   <div style="margin-top:10px">${controls}</div>`;
+}
+function negHtml(N){
+  const g=GRADES[N.grade], u=N.u, d=demandOf(u,N.grade);
+  if (N.done) return `<div class="panel"><b>${esc(N.msg)}</b><div class="row" style="margin-top:8px"><button class="primary" onclick="closeNeg()">확인</button></div></div>`;
+  return `<div class="panel"><b>${g.icon} ${g.name} 협상 — ${esc(u.f.name)}</b> <span class="dim">(${N.round}/3회차 · 파기 확률 ${Math.round(g.breach*100)}%)</span>
+  <div style="margin:6px 0">${esc(N.msg)}<br>상대 요구액 <b>${d}원</b> <span class="dim">(HP가 낮을수록 ↓)</span> · 소지금 ${G.run.gold}원</div>
+  <div class="row">${OFFERS.map(o=>{const pay=Math.round(d*o.r/5)*5;return `<button ${G.run.gold>=pay?"":"disabled"} onclick="offer(${o.r})">${o.t} ${pay}원 <small class="dim">합의 ${Math.round(offerProb(o.r)*100)}%</small></button>`}).join("")}<button onclick="giveUp()">협상 포기</button></div></div>`;
+}
+function openContract(k){ const B=G.battle; if(G.locked||B.over||G.run.papers[k]<=0||B.s[0].length>=MAX_ROSTER) return; G.run.papers[k]--; const u=B.cur(1); G.neg={grade:k,round:1,u,done:null,msg:`「${u.f.name}」 선수 측과 협상 시작.`}; render(); }
+function offer(ratio){
+  const N=G.neg; if(!N||N.done) return;
+  const d=demandOf(N.u,N.grade), pay=Math.round(d*ratio/5)*5; if(G.run.gold<pay) return;
+  const p=offerProb(pay/d);
+  if (Math.random()<p) {
+    if (Math.random()<GRADES[N.grade].breach) { N.done="breach"; N.msg=`합의 직전, 계약 파기! (${GRADES[N.grade].name}만 소멸)`; }
+    else { G.run.gold-=pay; N.done="signed"; N.msg=`합의 성사! ${pay}원에 계약했다.`; }
+  } else if (N.round>=3) { N.done="fail"; N.msg="3회 협상 모두 결렬…"; }
+  else { N.round++; N.msg=`제안 거절 (합의 확률 ${Math.round(p*100)}%)… 다시 제안해보자.`; }
+  render();
+}
+function giveUp(){ const N=G.neg; N.done="fail"; N.msg="협상을 포기했다."; render(); }
+async function closeNeg(){
+  const N=G.neg, B=G.battle; G.neg=null; G.locked=true;
+  if (N.done==="signed") B.signUnit(N.u); else { B.say(N.msg); await B.playTurn({type:"none"}); }
+  G.locked=false; render();
 }
 function scrollLog(){ const l=document.getElementById("log"); if(l) l.scrollTop=l.scrollHeight; }
 const _render = render; render = function(){ _render(); scrollLog(); };
@@ -557,12 +609,14 @@ function forceSwitch(i){ const B=G.battle; B.act[0]=i; B.needSwitch=false; B.say
 
 function afterBattle(){
   const B=G.battle, r=G.run;
-  if (B.over==="lose"){ G.screen="end"; G.won=false; render(); return; }
+  if (B.over==="lose"){ G.neg=null; G.screen="end"; G.won=false; render(); return; }
   G.best=Math.max(G.best,r.stage+1); localStorage.setItem("kbo-best",G.best);
-  r.units.forEach(u=>{ if(alive(u)){ u.hp=Math.min(u.max,u.hp+Math.round(u.max*.3)); } });
+  const gold=100+30*r.stage; r.gold+=gold; r.msg=`승리 보상 +${gold}원. 생존 선수 Lv+1, HP 30% 회복.`;
+  r.units.forEach(u=>{ if(alive(u)){ lvUp(u); u.hp=Math.min(u.max,u.hp+Math.round(u.max*.3)); } });
   if (r.stage>=STAGES.length-1){ G.screen="end"; G.won=true; render(); return; }
   G.reward = makeRewards(); G.screen="reward"; render();
 }
+function lvUp(u){ u.lv=(u.lv||1)+1; for (const k of ["atk","def","spd","mnt"]) u.f[k]=Math.round(u.f[k]*1.04); const om=u.max; u.max=Math.round(u.max*1.04); u.hp+=u.max-om; }
 function makeRewards(){
   const out=[];
   const usable = SKILLS.filter(s=>true);
@@ -573,7 +627,7 @@ function makeRewards(){
 function rReward(){
   const R=G.reward;
   if (R.step==="target") return rTarget();
-  return `<h2>보상 선택</h2><p class="dim">전투 후 생존 선수 HP 30% 회복됨</p>
+  return `<h2>보상 선택</h2><p class="dim">${esc(G.run.msg||"")} (소지금 ${G.run.gold}원)</p>
   <div class="grid">${R.map((o,i)=>`<div class="card" style="cursor:pointer" onclick="pickReward(${i})">${
     o.kind==="skill"?`<b>스킬: ${esc(o.sk.name)}</b>${badge(o.sk.team)}${skillLine(o.sk)}<small class="dim">${esc(o.sk.effect)}</small><small class="dim">요구 포지션: ${esc(o.sk.position)} · PP ${o.sk.pp}</small>`
     : o.kind==="heal"?`<b>🩹 전원 완전 회복</b><small class="dim">HP·PP 전부 회복</small>`
