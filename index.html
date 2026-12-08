@@ -429,6 +429,7 @@ function rTitle(){
 }
 async function startRun(){
   if (!G.pool.length) loadPool();
+  if (G.pool.length < DRAFT.choices) { alert("선수 데이터가 부족합니다. data/players.json 에 선수를 추가하세요. (최소 "+DRAFT.choices+"명)"); return; }
   G.team=[]; G.draft={round:0, rerolls:DRAFT.rerolls, exclude:new Set()};
   G.draft.cands = candidates(DRAFT.choices, "", G.draft.exclude);
   G.screen="draft"; render();
