@@ -543,5 +543,50 @@
   "effect": "자신의 멘탈 +2, 수비 +1",
   "position": "선발",
   "owner": "안우진"
+ },
+ {
+  "id": "키움_10",
+  "name": "풀스윙",
+  "team": "키움",
+  "category": "타격",
+  "power": 115,
+  "pp": 3,
+  "effect": "전용기 · 매 타석 풀스윙. 명중 75%, 급소율 +15%",
+  "position": "포수",
+  "owner": "김건희",
+  "signature": true
+ },
+ {
+  "id": "키움_11",
+  "name": "강견 송구",
+  "team": "키움",
+  "category": "수비",
+  "power": 55,
+  "pp": 20,
+  "effect": "선공. 상대 주력 -1 (도루저지)",
+  "position": "포수",
+  "owner": "김건희"
+ },
+ {
+  "id": "키움_12",
+  "name": "밀어치기",
+  "team": "키움",
+  "category": "타격",
+  "power": 70,
+  "pp": 15,
+  "effect": "필중",
+  "position": "포수",
+  "owner": "김건희"
+ },
+ {
+  "id": "키움_13",
+  "name": "공격적 리드",
+  "team": "키움",
+  "category": "보조",
+  "power": 0,
+  "pp": 10,
+  "effect": "아군 전원 타격 +1, 자신의 멘탈 -1",
+  "position": "포수",
+  "owner": "김건희"
  }
 ]

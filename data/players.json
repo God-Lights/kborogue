@@ -19,5 +19,25 @@
    "키움_8",
    "키움_9"
   ]
+ },
+ {
+  "id": "kiwoom-kimgunhee",
+  "name": "김건희",
+  "team": "키움",
+  "pos": "포수",
+  "rarity": "common",
+  "hp": 175,
+  "atk": 84,
+  "def": 80,
+  "spd": 42,
+  "mnt": 52,
+  "photo": "assets/players/kim-gunhee.webp",
+  "desc": "리그 최고 수준의 파워를 가진 거친 풀스윙 포수. 강견, 공격적인 리드.",
+  "skills": [
+   "키움_10",
+   "키움_11",
+   "키움_12",
+   "키움_13"
+  ]
  }
 ]
