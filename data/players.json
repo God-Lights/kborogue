@@ -39,5 +39,26 @@
    "키움_12",
    "키움_13"
   ]
+ },
+ {
+  "id": "kiwoom-seogeonchang",
+  "name": "서건창",
+  "team": "키움",
+  "type2": "KIA",
+  "pos": "내야수",
+  "rarity": "star",
+  "hp": 160,
+  "atk": 76,
+  "def": 72,
+  "spd": 82,
+  "mnt": 80,
+  "photo": "assets/players/seo-geonchang.webp",
+  "desc": "신고선수 신화. KBO 최초 200안타 MVP. 컨택·선구안·스피드의 테이블 세터.",
+  "skills": [
+   "키움_14",
+   "키움_15",
+   "키움_16",
+   "키움_17"
+  ]
  }
 ]

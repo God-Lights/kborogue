@@ -588,5 +588,50 @@
   "effect": "아군 전원 타격 +1, 자신의 멘탈 -1",
   "position": "포수",
   "owner": "김건희"
+ },
+ {
+  "id": "키움_14",
+  "name": "200안타",
+  "team": "키움",
+  "category": "타격",
+  "power": 55,
+  "pp": 3,
+  "effect": "전용기 · 2014 MVP. 2~3연타, 필중",
+  "position": "내야",
+  "owner": "서건창",
+  "signature": true
+ },
+ {
+  "id": "키움_15",
+  "name": "테이블 세터",
+  "team": "키움",
+  "category": "타격",
+  "power": 50,
+  "pp": 15,
+  "effect": "선공. 아군 전원 주력 +1",
+  "position": "내야",
+  "owner": "서건창"
+ },
+ {
+  "id": "키움_16",
+  "name": "신고선수 신화",
+  "team": "키움",
+  "category": "보조",
+  "power": 0,
+  "pp": 5,
+  "effect": "쓰러질 때 HP 1로 버팀",
+  "position": "내야",
+  "owner": "서건창"
+ },
+ {
+  "id": "키움_17",
+  "name": "선구안",
+  "team": "키움",
+  "category": "보조",
+  "power": 0,
+  "pp": 10,
+  "effect": "자신의 멘탈 +2",
+  "position": "내야",
+  "owner": "서건창"
  }
 ]
