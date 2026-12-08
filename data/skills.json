@@ -903,5 +903,50 @@
   "effect": "아군 전원 수비 +1",
   "position": "외야",
   "owner": "힐리어드"
+ },
+ {
+  "id": "KT_22",
+  "name": "베테랑의 한 방",
+  "team": "KT",
+  "category": "타격",
+  "power": 105,
+  "pp": 3,
+  "effect": "전용기 · 승부처의 클러치. 급소율 +30%, HP 50% 이하면 위력 +30%",
+  "position": "내야",
+  "owner": "박경수",
+  "signature": true
+ },
+ {
+  "id": "KT_23",
+  "name": "슈퍼 캐치",
+  "team": "KT",
+  "category": "수비",
+  "power": 60,
+  "pp": 15,
+  "effect": "선공, 필중",
+  "position": "내야",
+  "owner": "박경수"
+ },
+ {
+  "id": "KT_24",
+  "name": "가슴에 손을 얹고",
+  "team": "KT",
+  "category": "응원",
+  "power": 0,
+  "pp": 5,
+  "effect": "아군 전원 타격 +1, 수비 +1",
+  "position": "내야",
+  "owner": "박경수"
+ },
+ {
+  "id": "KT_25",
+  "name": "철벽 2루",
+  "team": "KT",
+  "category": "보조",
+  "power": 0,
+  "pp": 10,
+  "effect": "자신의 수비 +2, 멘탈 +1",
+  "position": "내야",
+  "owner": "박경수"
  }
 ]

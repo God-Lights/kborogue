@@ -190,5 +190,26 @@
    "KT_20",
    "KT_21"
   ]
+ },
+ {
+  "id": "kt-parkgyeongsu",
+  "name": "박경수",
+  "team": "KT",
+  "role": "legend",
+  "pos": "내야수",
+  "rarity": "mythic",
+  "hp": 175,
+  "atk": 80,
+  "def": 94,
+  "spd": 58,
+  "mnt": 92,
+  "photo": "assets/players/park-gyeongsu.png",
+  "desc": "KT의 레전드 2루수. 철벽 수비와 승부처의 클러치, 팀의 정신적 지주.",
+  "skills": [
+   "KT_22",
+   "KT_23",
+   "KT_24",
+   "KT_25"
+  ]
  }
 ]
