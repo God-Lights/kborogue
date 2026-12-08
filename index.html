@@ -110,7 +110,7 @@ const canUse = (sk, f) => sk.position==="전체" || sk.position===f.pg || (sk.po
 function toFighter(p){
   const pg = posGroup(p.pos), type = teamOf(p.team), rar = RARITY[p.rarity] ? p.rarity : "common";
   const f = {id:String(p.id), name:p.name||"무명", team:p.team||"무소속", type, pos:p.pos||"", pg,
-    type2:teamOf(p.type2), photo:p.photo||"", number:p.number, desc:p.desc||"", rarity:rar,
+    type2:teamOf(p.type2), role:p.role||"active", photo:p.photo||"", number:p.number, desc:p.desc||"", rarity:rar,
     atk:p.atk??60, def:p.def??60, spd:p.spd??60, mnt:p.mnt??60, hp:p.hp??150};
   f.skills = Array.isArray(p.skills) && p.skills.length
     ? (p.skills.length>=4 ? [] : [BASIC(f)]).concat(p.skills.map(id=>SK_BY_ID[id]).filter(Boolean).map(s=>({...s,cur:s.pp})))
@@ -194,6 +194,10 @@ const FX = {
  "키움_15":{prio:1,team:{spd:1}},
  "키움_16":{special:"endure"},
  "키움_17":{self:{mnt:2}},
+ "키움_18":{acc:.85,pierce:.2},
+ "키움_19":{pierce:.2},
+ "키움_20":{self:{atk:1,def:-1}},
+ "키움_21":{team:{def:1}},
 };
 const fxOf = sk => FX[sk.id] || {};
 
@@ -426,7 +430,7 @@ function statsHtml(f){ return `<div class="stats"><span>HP<b>${f.hp}</b></span><
 function skillLine(s){ return `<small>${s.team?esc(s.team)+" · ":""}${esc(s.category)}${s.power?` · 위력 ${s.power}`:""}</small>`; }
 function fighterCard(f, extra="", cls=""){
   return `<div class="card r-${f.rarity} ${cls}" ${extra}>
-    <div class="row" style="flex-wrap:nowrap">${playerImg(f)}<div style="min-width:0"><b>${esc(f.name)}</b>${f.number!=null?` <span class="dim">#${esc(f.number)}</span>`:""}<br>${badges(f)} <span class="dim">${esc(f.pos||"?")}</span><br><span class="rar-${f.rarity}" style="font-size:12px;font-weight:700">${RARITY[f.rarity].name}</span></div></div>
+    <div class="row" style="flex-wrap:nowrap">${playerImg(f)}<div style="min-width:0"><b>${esc(f.name)}</b>${f.number!=null?` <span class="dim">#${esc(f.number)}</span>`:""}<br>${badges(f)} <span class="dim">${esc(f.pos||"?")}</span><br><span class="rar-${f.rarity}" style="font-size:12px;font-weight:700">${RARITY[f.rarity].name}</span>${f.role==="foreign"?` <span class="chip">🌎 용병</span>`:f.role==="legend"?` <span class="chip">🏅 레전드</span>`:""}</div></div>
     ${statsHtml(f)}
     ${f.desc?`<div class="dim" style="font-size:12px">${esc(f.desc)}</div>`:""}
     <div class="dim" style="font-size:12px">${f.skills.filter(s=>s.id!=="basic").map(s=>(s.signature?"⭐":"")+esc(s.name)).join(" · ")||"기본기만 보유"}</div></div>`;

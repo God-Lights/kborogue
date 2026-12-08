@@ -18,7 +18,8 @@
    "키움_7",
    "키움_8",
    "키움_9"
-  ]
+  ],
+  "role": "active"
  },
  {
   "id": "kiwoom-kimgunhee",
@@ -38,7 +39,8 @@
    "키움_11",
    "키움_12",
    "키움_13"
-  ]
+  ],
+  "role": "active"
  },
  {
   "id": "kiwoom-seogeonchang",
@@ -59,6 +61,29 @@
    "키움_15",
    "키움_16",
    "키움_17"
+  ],
+  "role": "active"
+ },
+ {
+  "id": "kiwoom-davidson",
+  "name": "데이비슨",
+  "team": "키움",
+  "type2": "NC",
+  "role": "foreign",
+  "pos": "내야수",
+  "rarity": "star",
+  "hp": 185,
+  "atk": 95,
+  "def": 66,
+  "spd": 35,
+  "mnt": 48,
+  "photo": "assets/players/davidson.webp",
+  "desc": "KBO 최고 파워의 우타 거포 1루수. 무지막지한 타구속도, 아쉬운 컨택·선구안.",
+  "skills": [
+   "키움_18",
+   "키움_19",
+   "키움_20",
+   "키움_21"
   ]
  }
 ]

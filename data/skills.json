@@ -633,5 +633,50 @@
   "effect": "자신의 멘탈 +2",
   "position": "내야",
   "owner": "서건창"
+ },
+ {
+  "id": "키움_18",
+  "name": "177km 홈런",
+  "team": "키움",
+  "category": "타격",
+  "power": 125,
+  "pp": 3,
+  "effect": "전용기 · 고척돔 2층을 넘기는 타구. 명중 85%, 방어 20% 무시",
+  "position": "내야",
+  "owner": "데이비슨",
+  "signature": true
+ },
+ {
+  "id": "키움_19",
+  "name": "라인드라이브",
+  "team": "키움",
+  "category": "타격",
+  "power": 75,
+  "pp": 10,
+  "effect": "방어 20% 무시",
+  "position": "내야",
+  "owner": "데이비슨"
+ },
+ {
+  "id": "키움_20",
+  "name": "붙어서 타격",
+  "team": "키움",
+  "category": "보조",
+  "power": 0,
+  "pp": 10,
+  "effect": "자신의 타격 +1, 수비 -1",
+  "position": "내야",
+  "owner": "데이비슨"
+ },
+ {
+  "id": "키움_21",
+  "name": "1루 포구 안정",
+  "team": "키움",
+  "category": "보조",
+  "power": 0,
+  "pp": 10,
+  "effect": "아군 전원 수비 +1",
+  "position": "내야",
+  "owner": "데이비슨"
  }
 ]
