@@ -29,9 +29,13 @@ nav a[aria-current]{color:var(--txt);background:var(--panel2)}
 .team-sec{margin-bottom:32px}
 .team-sec h2{display:flex;align-items:center;gap:10px;font-size:20px;margin-bottom:12px}
 .team-sec h2::before{content:"";width:6px;height:22px;border-radius:3px;background:var(--tc);box-shadow:0 0 0 1px #fff4}
+.team-sec h2.has-logo::before{display:none}.team-sec h2 .logo{width:38px;height:34px}
+.teams .logo{width:20px;height:18px;margin-right:6px;vertical-align:-4px}
+.tbl .logo{width:22px;height:20px;margin-right:6px}.tbl th:first-child{text-align:left;padding:8px 10px;white-space:nowrap}
 .team-sec h2 small{color:var(--dim);font-size:14px;font-weight:400}
 .pc[data-id]{cursor:pointer}.pc[data-id]:hover{transform:translateY(-6px);filter:brightness(1.08)}
 .slot{width:220px;height:330px;border:2px dashed var(--line);border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:var(--dim);font-size:14px}
+.slot .logo{width:72px;height:72px;opacity:.45}
 .slot .ic{width:48px;height:48px;opacity:.5}
 .soon{color:var(--dim);border-top:1px solid var(--line);padding-top:16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .empty-msg{color:var(--dim);padding:40px 0;text-align:center}
@@ -111,9 +115,9 @@ const cardOf = f => fighterCard(f, `data-id="${esc(f.id)}" role="button" tabinde
 /* ---------- 목록 ---------- */
 function slotsOf(t){
   const own = teamPlayers(t);
-  return SLOTS.map(([role,label,n]) => `<div class="slot">${ic("ball")}<span>${label}</span><span>미등록</span></div>`.repeat(Math.max(0, n - own.filter(f => f.role===role).length))).join("");
+  return SLOTS.map(([role,label,n]) => `<div class="slot">${logo(t)||ic("ball")}<span>${label}</span><span>미등록</span></div>`.repeat(Math.max(0, n - own.filter(f => f.role===role).length))).join("");
 }
-function section(t, cards, note){ return `<section class="team-sec" style="--tc:${COLOR[t]}"><h2>${esc(t)} <small>${note}</small></h2><div class="cards">${cards}</div></section>`; }
+function section(t, cards, note){ return `<section class="team-sec" style="--tc:${COLOR[t]}"><h2${LOGO[t]?' class="has-logo"':""}>${logo(t)}${esc(t)} <small>${note}</small></h2><div class="cards">${cards}</div></section>`; }
 function viewPlayers(){
   const filtering = S.pos || S.rar || S.q.players.trim() || S.sort!=="no";
   if (!filtering) {
@@ -140,14 +144,14 @@ function viewSkills(){
 }
 function viewTypes(){
   return `<p class="dim">왼쪽 팀이 공격, 위쪽 팀이 방어할 때의 피해 배율입니다. 빈칸은 1배입니다.</p><div class="tbl"><table><tr><th scope="col">공격</th>${TEAMS.map(t=>`<th scope="col">${esc(t)}</th>`).join("")}</tr>
-    ${TEAMS.map(a=>`<tr><th scope="row">${esc(a)}</th>${TEAMS.map(d=>{const v=CHART[a][d];return `<td class="${v>1?"hi":v<1?"lo":""}">${v===1?"":v+"배"}</td>`;}).join("")}</tr>`).join("")}</table></div>`;
+    ${TEAMS.map(a=>`<tr><th scope="row">${logo(a)}${esc(a)}</th>${TEAMS.map(d=>{const v=CHART[a][d];return `<td class="${v>1?"hi":v<1?"lo":""}">${v===1?"":v+"배"}</td>`;}).join("")}</tr>`).join("")}</table></div>`;
 }
 
 /* ---------- 컨트롤: 탭이 바뀔 때만 다시 그려 한글 입력이 끊기지 않게 한다 ---------- */
 function drawControls(){
   if (S.tab==="types") { $("controls").innerHTML=""; return; }
   const cnt = t => S.tab==="players" ? teamPlayers(t).length : SKILLS.filter(s=>s.team===t).length;
-  $("controls").innerHTML = `<div class="teams" role="group" aria-label="팀"><button class="all" data-team="">전체</button>${TEAMS.map(t=>`<button data-team="${esc(t)}" style="--tc:${COLOR[t]}">${esc(t)}<small>${cnt(t)}</small></button>`).join("")}</div>
+  $("controls").innerHTML = `<div class="teams" role="group" aria-label="팀"><button class="all" data-team="">전체</button>${TEAMS.map(t=>`<button data-team="${esc(t)}" style="--tc:${COLOR[t]}">${logo(t)}${esc(t)}<small>${cnt(t)}</small></button>`).join("")}</div>
   <div class="filters"><input type="search" id="q" placeholder="${S.tab==="players"?"선수, 스킬 검색":"스킬, 효과, 선수 검색"}" aria-label="검색" value="${esc(S.q[S.tab])}">
   ${S.tab==="players"
     ? sel("pos","포지션","포지션 전체",["투수","포수","내야수","외야수"].map(x=>[x,x])) + sel("rar","등급","등급 전체",Object.entries(RSHORT)) + sel("sort","정렬","",Object.entries(SORTS))

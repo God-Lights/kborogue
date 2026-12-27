@@ -52,6 +52,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 function hash(s){ let h=2166136261; for (const c of String(s)) { h^=c.charCodeAt(0); h=Math.imul(h,16777619); } return h>>>0; }
 const teamOf = name => name ? (TEAMS.find(t => String(name).toUpperCase().includes(t)) || null) : null;
 const stageMult = n => n >= 0 ? (2+n)/2 : 2/(2-n);
+const LOGO = {키움:"kiwoom",삼성:"samsung",KT:"kt",KIA:"kia"}; // assets/teams/<이름>.png, 없는 팀은 로고 없이 표시
+const logo = t => LOGO[t] ? `<img class="logo" src="assets/teams/${LOGO[t]}.png" alt="">` : "";
 const badge = t => `<span class="badge" style="background:${COLOR[t]||COLOR["무속성"]}">${esc(t||"무속성")}</span>`;
 const typesOf = f => [f.type, f.type2].filter(Boolean);
 const defMult = (atkType, f) => atkType ? typesOf(f).reduce((m,t)=>m*typeMult(atkType,t),1) : 1; // 이중 타입은 배율 곱
@@ -102,7 +104,7 @@ function fighterCard(f, extra="", cls="", u=null){
       <div class="pc-tags">${types.map(t=>`<i style="background:${COLOR[t]}">${esc(t)}</i>`).join("")||`<i style="background:#556">무속성</i>`}<em class="rar rar-${f.rarity}">${RSHORT[f.rarity]}</em>${role}</div>
     </div>
     <div class="pc-bot">
-      <div class="nm"><b>${esc(f.name)}</b>${f.number!=null?`<span>#${esc(f.number)}</span>`:""}${u?`<span class="lv">Lv${u.lv||1}</span>`:""}</div>
+      <div class="nm"><b>${esc(f.name)}</b>${f.number!=null?`<span>#${esc(f.number)}</span>`:""}${logo(f.type)}${u?`<span class="lv">Lv${u.lv||1}</span>`:""}</div>
       ${u?`<div class="bar" style="height:6px"><i class="${hpP<25?"low":hpP<55?"mid":""}" style="width:${hpP}%"></i></div><div class="hpt">HP ${u.hp}/${u.max}</div>`:""}
       <div class="st"><div>HP${stv(f.hp)}</div><div>타격${stv(f.atk)}</div><div>수비${stv(f.def)}</div><div>주력${stv(f.spd)}</div><div>멘탈${stv(f.mnt)}</div></div>
       <div class="sks">${(u?u.sk:f.skills).filter(s=>s.id!=="basic").map(s=>(s.signature?ic("star"):"")+esc(s.name)).join(" · ")||"기본기"}</div>

@@ -80,3 +80,5 @@ select{font:inherit;background:var(--panel2);color:var(--txt);border:1px solid v
 .sks{font-size:10px;color:#d6e6dc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ic{width:1em;height:1em;vertical-align:-.13em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .sks .ic{color:#ffd23f}
+.logo{width:1.5em;height:1.5em;object-fit:contain;flex:none;vertical-align:middle}
+.nm .logo{width:30px;height:28px;margin-left:auto;align-self:center;filter:drop-shadow(0 1px 2px #000)}.nm .logo+.lv{margin-left:0}
