@@ -237,5 +237,93 @@
    "x": 100,
    "y": 20
   }
+ },
+ {
+  "id": "lg-imchankyu",
+  "name": "임찬규",
+  "team": "LG",
+  "role": "active",
+  "pos": "투수",
+  "number": 1,
+  "rarity": "star",
+  "hp": 175,
+  "atk": 76,
+  "def": 66,
+  "spd": 48,
+  "mnt": 88,
+  "photo": "assets/players/im-chankyu.png",
+  "desc": "구속 대신 완급과 제구로 승부하는 LG의 토종 선발. 느린 커브와 체인지업이 무기.",
+  "skills": [
+   "LG_10",
+   "LG_11",
+   "LG_12",
+   "LG_13"
+  ]
+ },
+ {
+  "id": "lg-shinminjae",
+  "name": "신민재",
+  "team": "LG",
+  "role": "active",
+  "pos": "내야수",
+  "number": 4,
+  "rarity": "common",
+  "hp": 150,
+  "atk": 70,
+  "def": 78,
+  "spd": 94,
+  "mnt": 74,
+  "photo": "assets/players/shin-minjae.png",
+  "desc": "대주자에서 주전 2루수로 올라선 육성선수 출신. 빠른 발과 끈질긴 타석.",
+  "skills": [
+   "LG_14",
+   "LG_15",
+   "LG_16",
+   "LG_17"
+  ]
+ },
+ {
+  "id": "lg-parkhaemin",
+  "name": "박해민",
+  "team": "LG",
+  "role": "active",
+  "pos": "외야수",
+  "number": 17,
+  "rarity": "star",
+  "hp": 160,
+  "atk": 66,
+  "def": 96,
+  "spd": 95,
+  "mnt": 80,
+  "photo": "assets/players/park-haemin.png",
+  "desc": "리그 최고 수비의 중견수이자 도루왕. 안타를 지우는 수비 범위.",
+  "skills": [
+   "LG_18",
+   "LG_19",
+   "LG_20",
+   "LG_21"
+  ]
+ },
+ {
+  "id": "lg-austindean",
+  "name": "오스틴 딘",
+  "team": "LG",
+  "role": "foreign",
+  "pos": "내야수",
+  "number": 23,
+  "rarity": "star",
+  "hp": 180,
+  "atk": 93,
+  "def": 72,
+  "spd": 64,
+  "mnt": 78,
+  "photo": "assets/players/austin-dean.png",
+  "desc": "잠실을 넘기는 LG의 4번 타자 1루수. 타점왕 출신의 효자 용병.",
+  "skills": [
+   "LG_22",
+   "LG_23",
+   "LG_24",
+   "LG_25"
+  ]
  }
 ]
