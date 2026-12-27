@@ -37,13 +37,15 @@ h2 small{color:var(--dim);font-size:14px;font-weight:400}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:12px}
 .pc{display:block;position:relative;width:100%;max-width:220px;aspect-ratio:2/3;padding:0;border:2px solid #cfd6dc;border-radius:14px;overflow:hidden;text-align:left;background:linear-gradient(170deg,var(--tc),#0b1410 90%);transition:transform .15s}
 button.pc:hover{transform:translateY(-4px)}
-.pc.legend{border-color:var(--acc)}
+.pc.g1{border-color:#e6b43c;box-shadow:0 0 10px #e6b43c66}.pc.g2{border-color:#a98bff;box-shadow:0 0 14px #a98bffaa}.pc.g3{border-color:#ff6a3d;box-shadow:0 0 16px #ff6a3dcc}
+.gr{font-weight:800;border-radius:5px;padding:0 7px;color:#16181a;background:#dfe5ea}.gr.g1{background:#f2c14e}.gr.g2{background:#c3adff}.gr.g3{background:#ff8a5c}
+.pc .ovr{position:absolute;left:7px;top:7px;min-width:40px;padding:3px 6px 4px;border-radius:8px;background:#000c;color:#fff;text-align:center;font-size:11.5px;font-weight:700;line-height:1.25}
+.pc .ovr b{display:block;font-size:25px;font-weight:900;line-height:1}
+.pc .tags{position:absolute;right:7px;top:7px;display:flex;flex-direction:column;align-items:flex-end;gap:4px;font-size:12px;line-height:1.5}.pc .tags .fo{background:#000c;color:#fff;font-weight:700;border-radius:5px;padding:0 7px}
 .pc.blank{background:linear-gradient(#f4f6f5 0 58%,var(--tc) 58%)}.pc.blank.dk{background:linear-gradient(#39434b 0 58%,var(--tc) 58%)}
 .pc.blank .bot{background:linear-gradient(transparent 30%,#0005)}
 .pc .ph{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 10%}
-.pc .big{position:absolute;left:21%;top:16%;width:58%;height:34%}
-.pc .tag{position:absolute;top:8px;font-size:12px;font-weight:800;line-height:1.5;padding:0 7px;border-radius:5px;background:#000b;color:#fff}
-.pc .tag.l{left:8px}.pc .tag.r{right:8px;background:var(--acc);color:#2a2000}
+.pc .big{position:absolute;left:25%;top:25%;width:50%;height:29%}
 .pc .bot{position:absolute;left:0;right:0;bottom:0;padding:34px 10px 10px;background:linear-gradient(transparent,#000c 45%);color:#fff}
 .pc .nm{display:flex;align-items:center;gap:4px}
 .pc .nm b{font-size:19px;font-weight:900;margin-right:auto;white-space:nowrap}
@@ -60,13 +62,17 @@ dialog::backdrop{background:#000b}
 .d-body h3{font-size:15px;color:var(--dim);margin:22px 0 8px}
 .d-body p{margin-top:10px;line-height:1.6;word-break:keep-all}
 .who{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.who .logo{width:26px;height:24px}
+.sb{display:grid;grid-template-columns:62px 1fr 28px;gap:10px;align-items:center;margin-bottom:7px;font-size:15px}
+.sb i{display:block;height:9px;border-radius:5px;background:linear-gradient(90deg,var(--acc) var(--v),#0006 var(--v))}.sb b{text-align:right;font-variant-numeric:tabular-nums}
+.d-ovr{display:flex;align-items:center;gap:10px;margin-top:14px}.d-ovr b{font-size:34px;font-weight:900;line-height:1}.d-body .note{font-size:14px;color:var(--dim)}
+.aw{margin:0;padding:0;list-style:none;line-height:1.7}.aw span{color:var(--dim)}
 dl{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;margin:0}
 dl div{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
 dt{font-size:13px;color:var(--dim)}dd{margin:0;font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}
 @media(max-width:600px){
-  #controls{position:static}.filters input{flex-basis:100%}.filters select{flex:1 1 0;min-width:0}
+  #controls{position:static}.filters input{flex-basis:100%}.filters select{flex:1 1 40%;min-width:0}
   .cards{grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}.pc .rec i{display:none}.pc .nm{gap:2px}
-  .pc .nm b{font-size:16px;letter-spacing:-1px}.pc .bot{padding:30px 7px 7px}.pc .rec{font-size:11px;letter-spacing:-.4px}.pc .nm .logo{width:16px;height:16px}.pc .tag{font-size:11px;padding:0 5px;top:6px}.pc .tag.l{left:6px}.pc .tag.r{right:6px}
+  .pc .nm b{font-size:16px;letter-spacing:-1px}.pc .bot{padding:30px 7px 7px}.pc .rec{font-size:11px;letter-spacing:-.4px}.pc .nm .logo{width:16px;height:16px}.pc .ovr{left:4px;top:4px;min-width:34px;padding:2px 4px 3px;font-size:10.5px}.pc .ovr b{font-size:20px}.pc .tags{right:4px;top:4px;gap:3px;font-size:11px}.pc .tags>*{padding:0 5px!important}
   .d-body{grid-template-columns:1fr;padding:16px;gap:16px}.d-body>.pc{width:180px;margin:0 auto}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -87,10 +93,14 @@ const TEAM = { // 색, assets/teams/ 심볼 파일
   두산:["#1a1748","doosan.png"],LG:["#c30452","lg.svg"],SSG:["#ce0e2d","ssg.png"],KIA:["#ea0029","kia.png"],삼성:["#074ca1","samsung.png"],
   롯데:["#041e42","lotte.svg"],한화:["#FC4E00","hanwha.png"],NC:["#315288","nc.png"],KT:["#1a1a1d","kt.png"],키움:["#820024","kiwoom.png"]};
 const TEAMS = Object.keys(TEAM), SLOTS = ["선발","구원","마무리","주전","지명타자","후보","레전드"];
-const SORTS = {"":["명단순"],name:["이름순"],HR:["홈런 많은 순","홈런"],RBI:["타점 많은 순","타점"],H:["안타 많은 순","안타"],W:["승리 많은 순","승"],SO:["탈삼진 많은 순","탈삼진"],SV:["세이브 많은 순","세이브"],HLD:["홀드 많은 순","홀드"]};
+const GRADES = ["일반","스타","전설","신화"], ABS = ["파워","정확","선구","인내","주루","수비","구위","제구","안정","장타억제","위기","체력"];
+const SORTS = {"":["명단순"],ovr:["OVR 높은 순"],...Object.fromEntries(ABS.map(k => [k,[k+" 높은 순",k]])),name:["이름순"],HR:["홈런 많은 순","홈런"],RBI:["타점 많은 순","타점"],H:["안타 많은 순","안타"],W:["승리 많은 순","승"],SO:["탈삼진 많은 순","탈삼진"],SV:["세이브 많은 순","세이브"],HLD:["홀드 많은 순","홀드"]};
 const PIT = [["평균자책점","ERA"],["경기","G"],["선발","GS"],["승","W"],["패","L"],["세이브","SV"],["홀드","HLD"],["이닝","IP"],["탈삼진","SO"],["볼넷","BB"],["WHIP","WHIP"]];
 const BAT = [["타율","AVG"],["경기","G"],["타석","PA"],["안타","H"],["홈런","HR"],["타점","RBI"],["득점","R"],["루타","TB"]];
-const S = {team:"",pos:"",slot:"",sort:"",q:""};
+const CPIT = [["평균자책점","ERA"],["경기","G"],["승","W"],["패","L"],["세이브","SV"],["홀드","HLD"],["이닝","IP"],["탈삼진","SO"]];
+const CBAT = [["타율","AVG"],["경기","G"],["안타","H"],["홈런","HR"],["타점","RBI"],["도루","SB"],["출루율","OBP"],["장타율","SLG"]];
+const valOf = (p,k) => k==="ovr" ? p.ovr : ABS.includes(k) ? p.ab[k] : p.stat?.[k]; // 정렬 기준 값
+const S = {team:"",pos:"",slot:"",grade:"",sort:"",q:""};
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const logo = (t,cls="",alt="") => `<img class="logo ${cls}" src="assets/teams/${TEAM[t][1]}" alt="${alt}">`;
@@ -100,17 +110,19 @@ const by = (t,slot) => PLAYERS.filter(p => p.team===t && p.slot===slot);
 
 function record(p){
   const s = p.stat;
-  if (!s) return p.slot==="레전드" ? "팀 레전드" : "KBO 첫 시즌";
+  if (ABS.includes(S.sort) && S.sort in p.ab) return `${S.sort} ${p.ab[S.sort]}`;
+  if (!s && p.slot==="레전드") return `<i>통산</i> ${p.career.H}안타 · ${p.career.HR}홈런`;
+  if (!s) return "KBO 첫 시즌";
   if (S.sort in s) return `${SORTS[S.sort][1]} ${s[S.sort]}`;
   if (p.pos!=="투수") return `${s.AVG==="-"?"기록 없음":s.AVG.replace(/^0/,"")} · ${s.HR}홈런`;
   return `<i>ERA</i> ${s.ERA} · ${p.slot==="마무리" ? s.SV+"세이브" : p.slot==="구원" ? s.HLD+"홀드" : s.W+"승"}`;
 }
 function card(p, tag="button"){
   const pos = p.photoPos ? ` style="object-position:${+p.photoPos.x}% 10%;top:${+p.photoPos.y}%"` : "";
-  const mark = p.slot==="레전드" ? "레전드" : p.foreign ? "용병" : "";
-  return `<${tag} class="pc${p.photo?"":" blank"+(["SSG","롯데","KT"].includes(p.team)?" dk":"")}${p.slot==="레전드"?" legend":""}" style="--tc:${TEAM[p.team][0]}"${tag==="button"?` data-id="${esc(p.id)}"`:""}>
+  const g = GRADES.indexOf(p.grade);
+  return `<${tag} class="pc${p.photo?"":" blank"+(["SSG","롯데","KT"].includes(p.team)?" dk":"")}${g?" g"+g:""}" style="--tc:${TEAM[p.team][0]}"${tag==="button"?` data-id="${esc(p.id)}"`:""}>
     ${p.photo ? `<img class="ph" src="${esc(p.photo)}"${pos} alt="" loading="lazy">` : logo(p.team,"big")}
-    <span class="tag l">${esc(p.pos)}</span>${mark?`<span class="tag r">${mark}</span>`:""}
+    <span class="ovr"><b>${p.ovr}</b>${esc(p.pos.replace("지명타자","지명"))}</span><span class="tags"><span class="gr g${g}">${p.grade}</span>${p.foreign?`<span class="fo">용병</span>`:""}</span>
     <span class="bot"><span class="nm"><b>${esc(p.name)}</b>${p.photo||p.type2 ? teamsOf(p).map(t=>logo(t,"",t)).join("") : ""}</span><span class="rec">${record(p)}</span></span></${tag}>`;
 }
 const cards = l => `<div class="cards">${l.map(p => card(p)).join("")}</div>`;
@@ -124,17 +136,17 @@ function teamSection(t){
 function draw(){
   document.querySelectorAll(".teams button").forEach(b => b.setAttribute("aria-pressed", b.dataset.team===S.team));
   const q = S.q.trim().toLowerCase();
-  if (!(S.pos||S.slot||S.sort||q)) { $("view").innerHTML = (S.team ? [S.team] : TEAMS).map(teamSection).join(""); return; }
+  if (!(S.pos||S.slot||S.grade||S.sort||q)) { $("view").innerHTML = (S.team ? [S.team] : TEAMS).map(teamSection).join(""); return; }
   const list = PLAYERS.filter(p => (!S.team||teamsOf(p).includes(S.team)) && (!S.pos||group(p)===S.pos) && (!S.slot||p.slot===S.slot)
-    && (!q||p.name.toLowerCase().includes(q)) && (!S.sort||S.sort==="name"||(p.stat && S.sort in p.stat)));
+    && (!S.grade||p.grade===S.grade) && (!q||p.name.toLowerCase().includes(q)) && (!S.sort||S.sort==="name"||valOf(p,S.sort)!=null));
   if (S.sort==="name") list.sort((a,b) => a.name.localeCompare(b.name,"ko"));
-  else if (S.sort) list.sort((a,b) => b.stat[S.sort]-a.stat[S.sort]);
+  else if (S.sort) list.sort((a,b) => valOf(b,S.sort)-valOf(a,S.sort) || b.ovr-a.ovr);
   $("view").innerHTML = list.length ? `<section class="team-sec"><h3>${list.length}명</h3>${cards(list)}</section>` : `<p class="empty-msg">조건에 맞는 선수가 없습니다.</p>`;
 }
 const sel = (key,label,items) => `<select data-key="${key}" aria-label="${label}">${items.map(([v,t]) => `<option value="${v}">${t}</option>`).join("")}</select>`;
 $("controls").innerHTML = `<div class="teams" role="group" aria-label="팀"><button data-team="">전체</button>${TEAMS.map(t=>`<button data-team="${t}" style="--tc:${TEAM[t][0]}">${logo(t)}${t}</button>`).join("")}</div>
   <div class="filters"><input type="search" data-key="q" placeholder="선수 이름 검색" aria-label="선수 이름 검색">
-  ${sel("pos","포지션",[["","포지션 전체"],...["투수","포수","내야수","외야수","지명타자"].map(x=>[x,x])])}${sel("slot","보직",[["","보직 전체"],...SLOTS.map(x=>[x,x])])}${sel("sort","정렬",Object.entries(SORTS).map(([k,v])=>[k,v[0]]))}</div>`;
+  ${sel("pos","포지션",[["","포지션 전체"],...["투수","포수","내야수","외야수","지명타자"].map(x=>[x,x])])}${sel("slot","보직",[["","보직 전체"],...SLOTS.map(x=>[x,x])])}${sel("grade","등급",[["","등급 전체"],...GRADES.map(x=>[x,x])])}${sel("sort","정렬",Object.entries(SORTS).map(([k,v])=>[k,v[0]]))}</div>`;
 
 function drawDetail(p){
   const i = PLAYERS.indexOf(p), n = PLAYERS.length, link = k => `#/players/${encodeURIComponent(PLAYERS[(i+k+n)%n].id)}`;
@@ -143,10 +155,15 @@ function drawDetail(p){
   <div class="d-body">${card(p,"div")}<div>
     <h2 id="d-name">${esc(p.name)}${p.number!=null?` <small>#${esc(p.number)}</small>`:""}</h2>
     <p class="who">${teamsOf(p).map(t=>logo(t,"",t)).join("")} ${esc(p.pos)}${p.slot===p.pos?"":` · ${p.slot}`}${p.foreign?" · 용병":""}</p>
+    <div class="d-ovr"><b>${p.ovr}</b>OVR <span class="gr g${GRADES.indexOf(p.grade)}">${p.grade}</span></div>
     ${p.desc?`<p>${esc(p.desc)}</p>`:""}
+    <h3>능력치</h3>${Object.entries(p.ab).map(([k,v])=>`<div class="sb"><span>${k}</span><i style="--v:${v}%"></i><b>${v}</b></div>`).join("")}
+    ${p.estimated?`<p class="note">KBO 기록이 없어 해외 성적으로 추정한 값입니다.</p>`:p.slot==="레전드"?`<p class="note">전성기 5시즌 기준입니다.</p>`:""}
+    ${p.awards?`<h3>수상</h3><ul class="aw">${p.awards.map(([a,ys])=>`<li>${esc(a)}${ys.length>1?` ${ys.length}회`:""} <span>${ys.join(", ")}</span></li>`).join("")}</ul>`:""}
     ${move?`<h3>2026-27 스토브리그</h3><p>${esc(move)}</p>`:""}
     ${p.stat ? `<h3>2026 정규시즌${p.from?` (${esc(p.from)})`:""}</h3><dl>${(p.pos==="투수"?PIT:BAT).map(([l,k])=>`<div><dt>${l}</dt><dd>${esc(p.stat[k])}</dd></div>`).join("")}</dl>`
       : p.slot==="레전드" ? "" : `<h3>2026 정규시즌</h3><p>KBO 첫 시즌이라 기록이 없습니다.</p>`}
+    ${p.career?`<h3>KBO 통산</h3><dl>${(p.pos==="투수"?CPIT:CBAT).map(([l,k])=>`<div><dt>${l}</dt><dd>${esc(p.career[k])}</dd></div>`).join("")}</dl>`:""}
   </div></div>`;
   $("detail").scrollTop = 0;
 }
