@@ -125,7 +125,9 @@ function viewPlayers(){
   if (!filtering) {
     const teams = S.team ? [S.team] : [...new Set(PLAYERS.map(f => f.type))]; // 번호순
     const soon = S.team ? [] : TEAMS.filter(t => !teamPlayers(t).length);
-    return teams.map(t => section(t, teamPlayers(t).map(cardOf).join("")+slotsOf(t), `${teamPlayers(t).length}/${PER_TEAM}`)).join("")
+    const guests = S.team ? PLAYERS.filter(f => f.type2===S.team && f.type!==S.team) : []; // 소속은 다르지만 타입이 겹치는 선수
+    const dual = guests.length ? `<section class="team-sec"><h2 class="has-logo">${esc(S.team)} 타입을 함께 가진 선수 <small>${guests.length}명</small></h2><div class="cards">${guests.map(cardOf).join("")}</div></section>` : "";
+    return teams.map(t => section(t, teamPlayers(t).map(cardOf).join("")+slotsOf(t), `${teamPlayers(t).length}/${PER_TEAM}`)).join("") + dual
       + (soon.length ? `<div class="soon"><span>등록 예정</span>${soon.map(badge).join("")}</div>` : "");
   }
   const val = f => S.sort==="ovr" ? ovrOf(f) : f[S.sort];
