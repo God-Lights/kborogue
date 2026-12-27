@@ -211,5 +211,31 @@
    "KT_24",
    "KT_25"
   ]
+ },
+ {
+  "id": "lg-parkyongtaik",
+  "name": "박용택",
+  "team": "LG",
+  "role": "legend",
+  "pos": "외야수",
+  "number": 33,
+  "rarity": "mythic",
+  "hp": 180,
+  "atk": 93,
+  "def": 68,
+  "spd": 80,
+  "mnt": 84,
+  "photo": "assets/players/park-yongtaik.png",
+  "desc": "LG에서만 뛴 원클럽맨 외야수. 통산 2504안타, 타격왕과 도루왕을 모두 차지한 영구결번 33번.",
+  "skills": [
+   "LG_6",
+   "LG_7",
+   "LG_8",
+   "LG_9"
+  ],
+  "photoPos": {
+   "x": 100,
+   "y": 20
+  }
  }
 ]

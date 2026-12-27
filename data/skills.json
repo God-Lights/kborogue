@@ -948,5 +948,50 @@
   "effect": "자신의 수비 +2, 멘탈 +1",
   "position": "내야",
   "owner": "박경수"
+ },
+ {
+  "id": "LG_6",
+  "name": "2504안타",
+  "team": "LG",
+  "category": "타격",
+  "power": 110,
+  "pp": 3,
+  "effect": "전용기 · 쌓아 올린 안타의 무게. 필중, 급소율 +20%",
+  "position": "외야",
+  "owner": "박용택",
+  "signature": true
+ },
+ {
+  "id": "LG_7",
+  "name": "용암택",
+  "team": "LG",
+  "category": "타격",
+  "power": 75,
+  "pp": 10,
+  "effect": "달아오른 타격감. 화상 30%",
+  "position": "외야",
+  "owner": "박용택"
+ },
+ {
+  "id": "LG_8",
+  "name": "도루왕의 발",
+  "team": "LG",
+  "category": "주루",
+  "power": 50,
+  "pp": 15,
+  "effect": "선공, 필중. 자신의 주력 +1",
+  "position": "외야",
+  "owner": "박용택"
+ },
+ {
+  "id": "LG_9",
+  "name": "원클럽맨",
+  "team": "LG",
+  "category": "응원",
+  "power": 0,
+  "pp": 5,
+  "effect": "아군 전원 타격 +1, 멘탈 +1",
+  "position": "외야",
+  "owner": "박용택"
  }
 ]

@@ -85,6 +85,8 @@ select{font:inherit;background:var(--panel2);color:var(--txt);border:1px solid v
 .st div{background:#000a;border:1px solid #fff2;border-radius:6px;text-align:center;padding:2px 0;font-size:9px;color:#9fc4ad}
 .st b{display:block;font-size:14px;line-height:1.15;color:#fff}.st b.hi{color:#ffd23f}
 .sks{font-size:10px;color:#d6e6dc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ic{width:1em;height:1em;vertical-align:-.13em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sks .ic{color:#ffd23f}
 </style>
 </head>
 <body>
@@ -109,10 +111,32 @@ const RARITY = { // 희귀도 규칙 — 여기만 고치면 됨
   mythic:{name:"신화(은퇴 레전드)",mult:1.4,w:3},
 };
 
+/* ======================= 아이콘 (SVG) ======================= */
+const ICON = {
+  ball:'<circle cx="12" cy="12" r="9"/><path d="M6 5.5c3 3.5 3 9.500 0 13M18 5.500c-3 3.500-3 9.500 0 13"/>',
+  doc:'<path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6"/>',
+  clip:'<path d="M5 5h14v16H5zM9 3h6v4H9zM9 12h6M9 16h6"/>',
+  seal:'<path d="M4 3h16v12H4zM8 7h8M8 11h4"/><circle cx="16" cy="15" r="3"/><path d="M14.500 18v4l1.500-1 1.500 1v-4"/>',
+  globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3.500 3 3.500 15 0 18M12 3c-3.500 3-3.500 15 0 18"/>',
+  medal:'<circle cx="12" cy="15" r="6"/><path d="M9 9.500 6 3M15 9.500 18 3M12 12.500v5"/>',
+  star:'<path fill="currentColor" d="m12 3 2.700 5.800 6.300.8-4.600 4.300 1.200 6.300L12 17.100 6.400 20.200l1.200-6.300L3 9.600l6.300-.8z"/>',
+  refresh:'<path d="M20 11a8 8 0 1 0-2.300 6.300M20 5v6h-6"/>',
+  cart:'<path d="M3 4h3l2.500 11h9L20 8H7"/><circle cx="9.500" cy="19" r="1.500"/><circle cx="16.500" cy="19" r="1.500"/>',
+  play:'<path fill="currentColor" d="M7 4v16l13-8z"/>',
+  flame:'<path d="M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-2 1-3.500 2-4.500 0 2 1 3 2 3 1-3-1-5 2-9.500z"/>',
+  swirl:'<path d="M12 12a2 2 0 1 1 2 2 4 4 0 1 1-4-4 6 6 0 1 1 6 6"/>',
+  shield:'<path d="M12 3 5 6v6c0 4.500 3 7.500 7 9 4-1.500 7-4.500 7-9V6z"/>',
+  trophy:'<path d="M7 4h10v6a5 5 0 0 1-10 0zM7 6H4c0 3 1 5 3 5M17 6h3c0 3-1 5-3 5M12 15v4M8 20h8"/>',
+  out:'<circle cx="12" cy="12" r="9"/><path d="m8 8 8 8M16 8l-8 8"/>',
+  heal:'<path d="M9 4h6v5h5v6h-5v5H9v-5H4V9h5z"/>',
+  train:'<path d="M3 9v6M6 6v12M18 6v12M21 9v6M6 12h12"/>',
+};
+const ic = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`;
+
 const GRADES = { // 계약서 등급: 합의액 배율, 파기 확률, 가격
-  normal:{name:"일반 계약서",price:2,disc:1,breach:.20,icon:"📄"},
-  pro:{name:"프로 계약서",price:8,disc:.75,breach:.10,icon:"📋"},
-  master:{name:"마스터 계약서",price:25,disc:.5,breach:.03,icon:"📜"},
+  normal:{name:"일반 계약서",price:2,disc:1,breach:.20,icon:ic("doc")},
+  pro:{name:"프로 계약서",price:8,disc:.75,breach:.10,icon:ic("clip")},
+  master:{name:"마스터 계약서",price:25,disc:.5,breach:.03,icon:ic("seal")},
 };
 const BASE_DEMAND = {common:5,star:15,legend:40,mythic:100}; // 단위: 억 (시작 자금 100억)
 const OFFERS = [{r:.8,t:"낮게"},{r:1,t:"적정"},{r:1.3,t:"높게"}];
@@ -147,7 +171,7 @@ const canUse = (sk, f) => sk.position==="전체" || sk.position===f.pg || (sk.po
 function toFighter(p){
   const pg = posGroup(p.pos), type = teamOf(p.team), rar = RARITY[p.rarity] ? p.rarity : "common";
   const f = {id:String(p.id), name:p.name||"무명", team:p.team||"무소속", type, pos:p.pos||"", pg,
-    type2:teamOf(p.type2), role:p.role||"active", photo:p.photo||"", number:p.number, desc:p.desc||"", rarity:rar,
+    type2:teamOf(p.type2), role:p.role||"active", photo:p.photo||"", photoPos:p.photoPos||null, number:p.number, desc:p.desc||"", rarity:rar,
     atk:p.atk??60, def:p.def??60, spd:p.spd??60, mnt:p.mnt??60, hp:p.hp??150};
   f.skills = Array.isArray(p.skills) && p.skills.length
     ? (p.skills.length>=4 ? [] : [BASIC(f)]).concat(p.skills.map(id=>SK_BY_ID[id]).filter(Boolean).map(s=>({...s,cur:s.pp})))
@@ -179,6 +203,10 @@ const FX = {
  "LG_3":{bigPen:1},
  "LG_4":{always:1},
  "LG_5":{team:{spd:1}},
+ "LG_6":{always:1,crit:.2},
+ "LG_7":{burn:.3},
+ "LG_8":{prio:1,always:1,self:{spd:1}},
+ "LG_9":{team:{atk:1,mnt:1}},
  "SSG_1":{recoil:.15, home:1.3},
  "SSG_2":{crit:.25},
  "SSG_3":{field:{kind:"all",pct:.2,turns:3,label:"인천 바람"}},
@@ -314,7 +342,7 @@ class Battle {
     this.s[0].push(u);
     const nx=this.s[1].findIndex(alive);
     if (nx<0) this.over="win"; else this.act[1]=nx;
-    this.say(`✍ ${u.f.name} 영입 성공! 팀에 합류했다.`,"up");
+    this.say(`${u.f.name} 영입 성공! 팀에 합류했다.`,"up");
     if (nx>=0) this.say(`적: ${this.cur(1).f.name} 등판!`,"b");
   }
   async doSwitch(side,i){
@@ -486,7 +514,7 @@ function candidates(n, teamFilter, exclude=new Set()){
 }
 
 /* ======================= 렌더 ======================= */
-function playerImg(f){ return f.photo ? `<img class="ph" src="${esc(f.photo)}" alt="" referrerpolicy="no-referrer" onerror="this.style.display='none'">` : `<div class="ph empty">⚾</div>`; }
+function playerImg(f){ return f.photo ? `<img class="ph" src="${esc(f.photo)}" alt="" referrerpolicy="no-referrer" onerror="this.style.display='none'">` : `<div class="ph empty">${ic("ball")}</div>`; }
 function statsHtml(f){ return `<div class="stats"><span>HP<b>${f.hp}</b></span><span>타격<b>${f.atk}</b></span><span>수비<b>${f.def}</b></span><span>주력<b>${f.spd}</b></span><span>멘탈<b>${f.mnt}</b></span></div>`; }
 function skillLine(s){ return `<small>${s.team?esc(s.team)+" · ":""}${esc(s.category)}${s.power?` · 위력 ${s.power}`:""}</small>`; }
 const RSHORT = {common:"일반",star:"스타",legend:"전설",mythic:"신화"};
@@ -496,11 +524,11 @@ const stv = v => `<b${v>=90?' class="hi"':""}>${v}</b>`;
 // 컴프야 스타일 선수 카드. u 를 주면 레벨/HP 바 표시
 function fighterCard(f, extra="", cls="", u=null){
   const tc = COLOR[f.type]||"#445", types = typesOf(f);
-  const role = f.role==="foreign" ? `<em class="role">🌎 용병</em>` : f.role==="legend" ? `<em class="role">🏅 레전드</em>` : "";
+  const role = f.role==="foreign" ? `<em class="role">${ic("globe")} 용병</em>` : f.role==="legend" ? `<em class="role">${ic("medal")} 레전드</em>` : "";
   const hpP = u ? u.hp/u.max*100 : 0;
   return `<div class="pc r-${f.rarity} ${cls}" ${extra} title="${esc(f.desc||"")}" style="--tc:${tc}">
    <div class="pc-in">
-    ${f.photo ? `<img class="pc-ph" src="${esc(f.photo)}" alt="" referrerpolicy="no-referrer" onerror="this.style.display='none'">` : `<div class="pc-ph empty">⚾</div>`}
+    ${f.photo ? `<img class="pc-ph" src="${esc(f.photo)}"${f.photoPos?` style="object-position:${+f.photoPos.x}% 10%;top:${+f.photoPos.y}%"`:""} alt="" referrerpolicy="no-referrer" onerror="this.style.display='none'">` : `<div class="pc-ph empty">${ic("ball")}</div>`}
     <div class="pc-shine"></div>
     <div class="pc-top">
       <div class="ovr"><b>${ovrOf(f)}</b><span>${esc(f.pos||"?")}</span></div>
@@ -510,7 +538,7 @@ function fighterCard(f, extra="", cls="", u=null){
       <div class="nm"><b>${esc(f.name)}</b>${f.number!=null?`<span>#${esc(f.number)}</span>`:""}${u?`<span class="lv">Lv${u.lv||1}</span>`:""}</div>
       ${u?`<div class="bar" style="height:6px"><i class="${hpP<25?"low":hpP<55?"mid":""}" style="width:${hpP}%"></i></div><div class="hpt">HP ${u.hp}/${u.max}</div>`:""}
       <div class="st"><div>HP${stv(f.hp)}</div><div>타격${stv(f.atk)}</div><div>수비${stv(f.def)}</div><div>주력${stv(f.spd)}</div><div>멘탈${stv(f.mnt)}</div></div>
-      <div class="sks">${(u?u.sk:f.skills).filter(s=>s.id!=="basic").map(s=>(s.signature?"⭐":"")+esc(s.name)).join(" · ")||"기본기"}</div>
+      <div class="sks">${(u?u.sk:f.skills).filter(s=>s.id!=="basic").map(s=>(s.signature?ic("star"):"")+esc(s.name)).join(" · ")||"기본기"}</div>
     </div>
    </div></div>`;
 }
@@ -521,7 +549,7 @@ function render(){
   $app.innerHTML = fn();
 }
 function rTitle(){
-  return `<div class="title"><h1>⚾ 크보로그</h1><p class="dim">KBO 선수들로 떠나는 구장 순례 로그라이크<br>팀 = 타입 · 구장 = 바이옴 · 선수 = 몬스터</p>
+  return `<div class="title"><h1>${ic("ball")} 크보로그</h1><p class="dim">KBO 선수들로 떠나는 구장 순례 로그라이크<br>팀 = 타입 · 구장 = 바이옴 · 선수 = 몬스터</p>
   <p>${G.best?`최고 기록: ${G.best}구장 클리어`:""}</p>
   <button class="primary" style="font-size:18px;padding:12px 28px" onclick="startRun()" >런 시작</button>
   <p class="dim" style="margin-top:24px">선수 데이터: data/players.json</p></div>
@@ -538,9 +566,9 @@ function rDraft(){
   const d=G.draft;
   return `<h2>선수 영입 (${d.round+1}/${DRAFT.rounds})</h2>
   <div class="row" style="margin:8px 0"><span class="dim">${DRAFT.choices}명 중 1명을 반드시 선택</span>
-  <button onclick="draftReroll()" ${d.rerolls?"":"disabled"}>🔄 새로고침 (${d.rerolls})</button></div>
+  <button onclick="draftReroll()" ${d.rerolls?"":"disabled"}>${ic("refresh")} 새로고침 (${d.rerolls})</button></div>
   <div class="row dim" style="margin-bottom:8px">내 팀: ${G.team.map(f=>esc(f.name)).join(", ")||"-"}</div>
-  <div class="cards">${d.cands.map((p,i)=>fighterCard(fighterOf(p), `onclick="draftPick(${i})" style="cursor:pointer"`)).join("")}</div>`;
+  <div class="cards">${d.cands.map((p,i)=>fighterCard(fighterOf(p), `onclick="draftPick(${i})"`)).join("")}</div>`;
 }
 function draftReroll(){ const d=G.draft; if(!d.rerolls) return; d.rerolls--; d.cands=candidates(DRAFT.choices,"",d.exclude); render(); }
 function draftPick(i){
@@ -567,10 +595,10 @@ function rMap(){
   <h3 style="margin:8px 0">내 팀</h3>
   <div class="cards">${r.units.map(u=>`<div class="pcw">${fighterCard(u.f,"","",u)}<button ${r.units.length>1?"":"disabled"} onclick="releaseUnit(${r.units.indexOf(u)})">방출 (+${releaseValue(u)}억)</button></div>`).join("")}</div>
   <div class="dim" style="margin-top:4px">로스터 ${r.units.length}/${MAX_ROSTER} · 방출하면 방출금 일부를 돌려받아요.</div>
-  <h3 style="margin:12px 0 8px">🛒 계약서 상점 <span class="dim">· 소지금 ${r.gold}억</span></h3>
+  <h3 style="margin:12px 0 8px">${ic("cart")} 계약서 상점 <span class="dim">· 소지금 ${r.gold}억</span></h3>
   <div class="grid">${Object.entries(GRADES).map(([k,g])=>`<div class="card"><b>${g.icon} ${g.name}</b> <span class="dim">보유 ${r.papers[k]}</span><small class="dim">합의액 ×${g.disc} · 파기 확률 ${Math.round(g.breach*100)}% · 협상 3회</small><button ${r.gold>=g.price?"":"disabled"} onclick="buyPaper('${k}')">${g.price}억 구매</button></div>`).join("")}</div>
   ${r.msg?`<div class="panel" style="margin-top:10px">${esc(r.msg)}</div>`:""}
-  <div class="row" style="margin-top:12px"><button class="primary" onclick="startBattle()">경기 시작 ▶</button></div>`;
+  <div class="row" style="margin-top:12px"><button class="primary" onclick="startBattle()">경기 시작 ${ic("play")}</button></div>`;
 }
 const releaseValue = u => Math.max(1,Math.round(BASE_DEMAND[u.f.rarity]*0.3*(1+((u.lv||1)-1)*0.1)));
 function releaseUnit(i){
@@ -597,25 +625,25 @@ function startBattle(){
 function rBattle(){
   const B=G.battle, me=B.cur(0), en=B.cur(1), hs=G.hitSide; G.hitSide=null;
   const pBar = (u,side)=>`<div class="panel fighter ${hs===side?"hit":""}">${playerImg(u.f)}<div class="info"><b>${esc(u.f.name)}</b> <span class="dim">Lv${u.lv||1}</span> ${badges(u.f)}
-    <div class="dim">${esc(u.f.pos)}${u.burn?" 🔥화상":""}${u.conf>0?" 💫혼란":""}${u.guard>0?" 🛡":""}</div>${hpBar(u)}<span class="dim">${u.hp}/${u.max}</span>
+    <div class="dim">${esc(u.f.pos)}${u.burn?` ${ic("flame")}화상`:""}${u.conf>0?` ${ic("swirl")}혼란`:""}${u.guard>0?` ${ic("shield")}방어`:""}</div>${hpBar(u)}<span class="dim">${u.hp}/${u.max}</span>
     <div class="chips">${Object.entries(u.st).filter(([,v])=>v).map(([k,v])=>`<span class="chip ${v>0?"up":"dn"}">${{atk:"타격",def:"수비",spd:"주력",mnt:"멘탈"}[k]}${v>0?"+":""}${v}</span>`).join("")}</div></div></div>`;
   const bench = B.s[0].map((u,i)=>({u,i})).filter(({u,i})=>alive(u)&&i!==B.act[0]);
   const forced = B.needSwitch, N=G.neg;
   const canAct = !G.locked && !B.over;
   let controls="";
   if (N) controls=negHtml(N);
-  else if (B.over) controls=`<div class="panel row"><b>${B.over==="win"?"🏆 승리!":"💀 패배…"}</b><button class="primary" onclick="afterBattle()">계속</button></div>`;
+  else if (B.over) controls=`<div class="panel row"><b>${B.over==="win"?ic("trophy")+" 승리!":ic("out")+" 패배…"}</b><button class="primary" onclick="afterBattle()">계속</button></div>`;
   else if (forced) controls=`<div class="panel"><b>교체할 선수를 고르세요</b><div class="row" style="margin-top:6px">${bench.map(({u,i})=>`<button onclick="forceSwitch(${i})">${esc(u.f.name)} (${u.hp}/${u.max})</button>`).join("")}</div></div>`;
   else controls=`<div class="skills">${me.sk.map((s,i)=>{
       const ok=B.usable(me,s)&&canAct, mult=s.power>0&&s.team?defMult(s.team,en.f):1;
       const hint = s.power>0 ? (mult>1?`<span class="up">◎ 효과 굉장</span>`:mult<1?`<span class="dn">▽ 별로</span>`:"") : "";
-      return `<button class="sk" style="border-left-color:${COLOR[s.team]||"#888"};${s.signature?"border-color:var(--acc);background:#3a3314":""}" ${ok?"":"disabled"} onclick="doSkill(${i})"><b>${s.signature?"⭐ ":""}${esc(s.name)}</b>${skillLine(s)}<small>${esc(s.effect)}</small><small>${s.cur===null?"PP ∞":`PP ${s.cur}/${s.pp}`} ${hint}</small></button>`;
+      return `<button class="sk" style="border-left-color:${COLOR[s.team]||"#888"};${s.signature?"border-color:var(--acc);background:#3a3314":""}" ${ok?"":"disabled"} onclick="doSkill(${i})"><b>${s.signature?ic("star")+" ":""}${esc(s.name)}</b>${skillLine(s)}<small>${esc(s.effect)}</small><small>${s.cur===null?"PP ∞":`PP ${s.cur}/${s.pp}`} ${hint}</small></button>`;
     }).join("")}</div>
-    <div class="row" style="margin-top:8px"><span class="dim">📜 계약 제안 (소지금 ${G.run.gold}억):</span>${Object.entries(GRADES).map(([k,g])=>`<button ${canAct&&G.run.papers[k]>0&&B.s[0].length<MAX_ROSTER?"":"disabled"} onclick="openContract('${k}')">${g.icon} ${g.name.replace(" 계약서","")} ×${G.run.papers[k]}</button>`).join("")}${B.s[0].length>=MAX_ROSTER?`<span class="dim">로스터 가득 참 — 맵에서 방출 가능</span>`:""}</div>
+    <div class="row" style="margin-top:8px"><span class="dim">${ic("seal")} 계약 제안 (소지금 ${G.run.gold}억):</span>${Object.entries(GRADES).map(([k,g])=>`<button ${canAct&&G.run.papers[k]>0&&B.s[0].length<MAX_ROSTER?"":"disabled"} onclick="openContract('${k}')">${g.icon} ${g.name.replace(" 계약서","")} ×${G.run.papers[k]}</button>`).join("")}${B.s[0].length>=MAX_ROSTER?`<span class="dim">로스터 가득 참 — 맵에서 방출 가능</span>`:""}</div>
     ${bench.length?`<div class="row" style="margin-top:8px"><span class="dim">교체:</span>${bench.map(({u,i})=>`<button ${canAct?"":"disabled"} onclick="doSwitch(${i})">${esc(u.f.name)} (${u.hp}/${u.max})</button>`).join("")}</div>`:""}`;
   const fields = B.fields.map(f=>`${f.label} ${f.turns}T`).join(" · ");
   return `<div class="row dim"><b style="color:var(--txt)">${esc(B.park.name)}</b>${B.park.mod?` · ${MOD_TXT[B.park.mod]}`:""} · 홈타입 ${esc(B.park.team)}</div>
-  <div class="fieldbar">${fields?"🌀 "+esc(fields):"&nbsp;"}</div>
+  <div class="fieldbar">${fields?ic("swirl")+" "+esc(fields):"&nbsp;"}</div>
   <div class="arena">${pBar(en,1)}${pBar(me,0)}</div>
   <div class="dim" style="margin:4px 0">남은 선수 — 적 ${B.s[1].filter(alive).length} / 아군 ${B.s[0].filter(alive).length}</div>
   <div class="log" id="log">${B.log.slice(-40).map(l=>`<div class="${l.cls}">${esc(l.m)}</div>`).join("")}</div>
@@ -675,8 +703,8 @@ function rReward(){
   return `<h2>보상 선택</h2><p class="dim">${esc(G.run.msg||"")} (소지금 ${G.run.gold}억)</p>
   <div class="grid">${R.map((o,i)=>`<div class="card" style="cursor:pointer" onclick="pickReward(${i})">${
     o.kind==="skill"?`<b>스킬: ${esc(o.sk.name)}</b>${badge(o.sk.team)}${skillLine(o.sk)}<small class="dim">${esc(o.sk.effect)}</small><small class="dim">요구 포지션: ${esc(o.sk.position)} · PP ${o.sk.pp}</small>`
-    : o.kind==="heal"?`<b>🩹 전원 완전 회복</b><small class="dim">HP·PP 전부 회복</small>`
-    : `<b>💪 훈련</b><small class="dim">선수 1명 전 스탯 +10%</small>`}</div>`).join("")}</div>`;
+    : o.kind==="heal"?`<b>${ic("heal")} 전원 완전 회복</b><small class="dim">HP·PP 전부 회복</small>`
+    : `<b>${ic("train")} 훈련</b><small class="dim">선수 1명 전 스탯 +10%</small>`}</div>`).join("")}</div>`;
 }
 function pickReward(i){
   const o=G.reward[i];
@@ -702,7 +730,7 @@ function pickTarget(i){
 function replaceSkill(slot){ const u=G.run.units[G.reward.picked]; u.sk[slot]={...G.reward.o.sk,cur:G.reward.o.sk.pp}; nextStage(); }
 function nextStage(){ G.run.stage++; G.run.park=null; G.screen="map"; G.reward=null; render(); }
 function rEnd(){
-  return `<div class="title"><h1>${G.won?"🏆 우승!":"💀 시즌 종료"}</h1><p class="dim">${G.won?"모든 구장을 정복했습니다.":`${G.run.stage}개 구장 클리어`}</p>
+  return `<div class="title"><h1>${G.won?ic("trophy")+" 우승!":ic("out")+" 시즌 종료"}</h1><p class="dim">${G.won?"모든 구장을 정복했습니다.":`${G.run.stage}개 구장 클리어`}</p>
   <div class="cards" style="justify-content:center">${G.run.units.map(u=>fighterCard(u.f,"","",u)).join("")}</div>
   <p><button class="primary" onclick="startRun()">다시 도전</button> <button onclick="G.screen='title';render()">타이틀</button></p></div>`;
 }
