@@ -5,7 +5,7 @@ const DATA = window.KBO_DATA;
 const TEAMS = DATA.teams, CHART = DATA.chart, SKILLS = DATA.skills;
 const GENERIC = SKILLS.filter(s => !s.owner); // 전용 스킬 제외 (일반 습득/자동 배정용)
 const SK_BY_ID = Object.fromEntries(SKILLS.map(s => [s.id, s]));
-const COLOR = {두산:"#1a1748",LG:"#c30452",SSG:"#ce0e2d",KIA:"#ea0029",삼성:"#074ca1",롯데:"#041e42",한화:"#f37321",NC:"#315288",KT:"#1a1a1d",키움:"#820024","무속성":"#556"};
+const COLOR = {두산:"#1a1748",LG:"#c30452",SSG:"#ce0e2d",KIA:"#ea0029",삼성:"#074ca1",롯데:"#041e42",한화:"#FC4E00",NC:"#315288",KT:"#1a1a1d",키움:"#820024","무속성":"#556"};
 const MAIN_PARK = {두산:"잠실",LG:"잠실",SSG:"인천 SSG랜더스필드",KIA:"광주 챔피언스필드",삼성:"대구 라이온즈파크",롯데:"사직",한화:"대전 볼파크",NC:"창원 NC파크",KT:"수원 KT위즈파크",키움:"고척 스카이돔"};
 const SECOND_PARK = {롯데:"울산 문수",한화:"청주",삼성:"포항",KIA:"군산"};
 const PARK_MOD = {두산:"big",LG:"big",키움:"dome",SSG:"small"};
